@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>DrawQuest 🎨</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 100%);
+      display: flex; justify-content: center; align-items: center;
+      min-height: 100vh; margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    #phone {
+      width: 390px; height: 844px; overflow: hidden; position: relative;
+      border-radius: 44px;
+      box-shadow: 0 0 80px rgba(124,58,237,0.5), 0 0 0 2px rgba(255,255,255,0.1);
+      background: #FAFAF7;
+    }
+    #root { width: 100%; height: 100%; }
+
+    @keyframes bounceY { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+    @keyframes fadeIn  { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes slideUp { from{transform:translateY(100%);opacity:0} to{transform:translateY(0);opacity:1} }
+    @keyframes pop     { 0%{transform:scale(0)} 70%{transform:scale(1.12)} 100%{transform:scale(1)} }
+    @keyframes pulse   { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+    @keyframes fall    { 0%{transform:translateY(-20px) rotate(0deg);opacity:1} 100%{transform:translateY(240px) rotate(720deg);opacity:0} }
+    @keyframes spin    { to{transform:rotate(360deg)} }
+    @keyframes glow    { 0%,100%{box-shadow:0 0 20px rgba(124,58,237,0.4)} 50%{box-shadow:0 0 40px rgba(124,58,237,0.8)} }
+
+    .bounce   { animation: bounceY 2s ease-in-out infinite; }
+    .fade-in  { animation: fadeIn 0.4s ease-out both; }
+    .slide-up { animation: slideUp 0.35s ease-out both; }
+    .pop      { animation: pop 0.5s cubic-bezier(0.34,1.56,0.64,1) both; }
+    .pulse-a  { animation: pulse 2s ease-in-out infinite; }
+    .spin     { animation: spin 1s linear infinite; }
+
+    .scrollable { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    ::-webkit-scrollbar { display: none; }
+
+    .card { background: white; border-radius: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .btn  {
+      border: none; border-radius: 16px; padding: 16px 24px;
+      font-size: 17px; font-weight: 800; cursor: pointer;
+      transition: transform 0.1s, opacity 0.1s; width: 100%;
+      display: block; text-align: center;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, #7C3AED, #9333EA);
+      color: white; box-shadow: 0 6px 24px rgba(124,58,237,0.45);
+    }
+    .btn-white  {
+      background: rgba(255,255,255,0.18);
+      color: white; border: 1.5px solid rgba(255,255,255,0.35);
+      backdrop-filter: blur(8px);
+    }
+    .progress-track { height: 10px; background: #E5E7EB; border-radius: 99px; overflow: hidden; }
+    .progress-fill  { height: 100%; border-radius: 99px; transition: width 0.6s ease; }
+
+    input:focus { outline: none; }
+  </style>
+</head>
+<body>
+<div id="phone"><div id="root"></div></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// ─────────────────────────────────────────────
+// DATA
+// ─────────────────────────────────────────────
+
+const MODULES = [
+  { id:8, title:"Je eerste Pokémon",   color:"#F59E0B", lessons:[36,37,38]         },
+  { id:1, title:"Fundament",          color:"#7C3AED", lessons:[1,2,3,4,5,6,7]   },
+  { id:2, title:"Het gezicht",        color:"#EC4899", lessons:[8,9,10,11,12,13,14]},
+  { id:3, title:"Haar & Details",     color:"#F59E0B", lessons:[15,16,17,18]       },
+  { id:4, title:"Het lichaam",        color:"#10B981", lessons:[19,20,21,22,23,24] },
+  { id:5, title:"Kleding & Omgeving", color:"#3B82F6", lessons:[25,26,27,28]       },
+  { id:6, title:"Eindproject",        color:"#EF4444", lessons:[29,30]             },
+  { id:7, title:"Pokémon-stijl wezens",color:"#F97316",lessons:[31,32,33,34,35]   },
+];
+
+const LESSONS = [
+  { id:36, mod:8, title:"Je eerste Pokémon: de vorm", emoji:"🔴", dur:12, xp:60, color:"#F59E0B",
+    desc:"Teken meteen je eigen bliksem-Pokémon — we beginnen bij de vorm.",
+    steps:[
+      { t:"Grote bol",       i:"Teken een grote ronde bol. Dit wordt het lichaam én hoofd van je Pokémon in één.",                 tip:"Lekker rond en mollig — dat is schattig!" },
+      { t:"Twee oren",       i:"Teken twee lange punt-oren schuin omhoog vanaf de bovenkant van de bol.",                          tip:"Lange spitse oren horen bij een bliksem-Pokémon." },
+      { t:"Pootjes",         i:"Voeg twee voetjes onderaan en twee kleine armpjes aan de zijkanten toe.",                          tip:"Kleine pootjes maken je Pokémon extra schattig." },
+    ]},
+  { id:37, mod:8, title:"Het Pokémon-gezicht",    emoji:"😺",  dur:15, xp:70,  color:"#F59E0B",
+    desc:"Geef je Pokémon grote glanzende ogen en rode wangen.",
+    steps:[
+      { t:"Grote ogen",      i:"Teken twee grote, glanzende ogen met een witte lichtstip erin.",                                  tip:"De witte stip maakt de ogen levend." },
+      { t:"Rode wangen",     i:"Teken twee ronde rode wangen — hét kenmerk van een bliksem-Pokémon.",                             tip:"Rond en vrolijk, links en rechts gelijk." },
+      { t:"Neus & mond",     i:"Voeg een klein neusje en een vrolijke mond toe.",                                                 tip:"Een kleine 'w'-mond werkt perfect." },
+    ]},
+  { id:38, mod:8, title:"Bliksemstaart & afmaken", emoji:"⚡", dur:15, xp:80,  color:"#F59E0B",
+    desc:"Maak je Pokémon compleet met de kenmerkende bliksemstaart.",
+    steps:[
+      { t:"Bliksemstaart",   i:"Teken de zigzag-bliksemstaart aan de rechterkant van het lichaam.",                              tip:"Scherpe hoeken maken de staart energiek." },
+      { t:"Rugstrepen",      i:"Teken twee korte bruine streepjes bovenop de rug.",                                              tip:"Kleine details maken het echt af." },
+      { t:"Klaar! 🎉",       i:"Bekijk je Pokémon. Jij hebt al in les 1 een echte Pokémon getekend!",                            tip:"Kleur hem geel in voor het volledige effect." },
+    ]},
+  { id:1,  mod:1, title:"Warme lijnen",           emoji:"✏️",  dur:10, xp:50,  color:"#7C3AED",
+    desc:"Leer losse, vloeiende lijnen tekenen. Ontspan je hand!",
+    steps:[
+      { t:"Horizontale lijnen",  i:"Teken 10 horizontale lijnen van links naar rechts. Beweeg je hele arm — niet alleen je pols!",        tip:"Snel tekenen geeft mooiere lijnen dan langzaam." },
+      { t:"Verticale lijnen",    i:"Teken nu 10 verticale lijnen van boven naar beneden. Houd het potlood losjes vast.",                   tip:"Stel je voor dat je een kwast bent." },
+      { t:"Diagonale lijnen",    i:"Teken diagonale lijnen in beide richtingen — 10 naar rechtsonder, 10 naar linksonder.",                tip:"Probeer ze gelijkmatig van afstand te houden." },
+      { t:"Golvende lijnen",     i:"Teken vloeiende S-vormen over de hele pagina. Maak ze groot en vrij!",                                 tip:"Zo ziet haar en stof er later uit!" },
+      { t:"Combineer alles",     i:"Maak een kleine compositie met alle lijntypes: recht, diagonaal en golvend.",                          tip:"Je hebt zojuist je eerste tekenles afgesloten! 🎉" },
+    ]},
+  { id:2,  mod:1, title:"De cirkel meester",      emoji:"⭕",  dur:10, xp:50,  color:"#7C3AED",
+    desc:"Mooie ronde cirkels van alle groottes tekenen.",
+    steps:[
+      { t:"Kleine cirkels",      i:"Teken 10 kleine cirkels in één vloeiende beweging. Lift je potlood niet op!",                          tip:"Draai je pols zoals een uurwerkje." },
+      { t:"Grote cirkels",       i:"Teken nu 5 grote cirkels — gebruik je hele arm, niet alleen je pols.",                                 tip:"Maak eerst een lichte 'geest-cirkel' en trek daarna de definitieve lijn." },
+      { t:"Cirkels in cirkels",  i:"Teken 3 cirkels precies om elkaar heen, zoals jaarringen van een boom.",                              tip:"Begin altijd vanuit het midden." },
+    ]},
+  { id:3,  mod:1, title:"Vormen in 3D",           emoji:"📦",  dur:15, xp:60,  color:"#7C3AED",
+    desc:"Van plat vierkant naar een echte 3D-kubus.",
+    steps:[
+      { t:"Vierkant tekenen",    i:"Teken een netjes vierkant. Gebruik een liniaal als je wilt!",                                          tip:"Houd de hoeken goed recht." },
+      { t:"Diagonalen toevoegen",i:"Voeg twee evenwijdige diagonalen toe vanuit de rechterhoeken.",                                        tip:"Maak ze gelijk van lengte." },
+      { t:"Kubus afmaken",       i:"Verbind de eindpunten van de diagonalen om de kubus te sluiten.",                                      tip:"Je hebt nu een 3D-kubus! Kleur de zijvlakken anders in." },
+    ]},
+  { id:4,  mod:1, title:"Cilinders en bollen",    emoji:"🥤",  dur:15, xp:60,  color:"#7C3AED",
+    desc:"Een blikje, bal en fles tekenen in perspectief.",
+    steps:[
+      { t:"Plat ovaal",          i:"Teken een plat ovaal — dit wordt de bovenkant van de cilinder.",                                      tip:"Platter dan je denkt: dit is perspectief!" },
+      { t:"Cilinder",            i:"Trek twee rechte lijnen naar beneden vanuit de zijkanten van het ovaal en sluit af.",                  tip:"Zorg dat de lijnen even lang zijn." },
+      { t:"Bol",                 i:"Teken een grote cirkel en voeg een lichte schaduwboog toe aan de onderkant.",                          tip:"De schaduw maakt de bol 3D." },
+    ]},
+  { id:5,  mod:1, title:"Licht en schaduw",       emoji:"💡",  dur:15, xp:70,  color:"#7C3AED",
+    desc:"Lichtbron bepalen en schaduwen toevoegen.",
+    steps:[
+      { t:"Lichtbron bepalen",   i:"Teken een kleine zon in de bovenhoek van je blad. Dit is jouw lichtbron voor de hele tekening.",       tip:"Alles zal schaduwen werpen van de zon af." },
+      { t:"Schaduw op bol",      i:"Teken een bol en arceer de zijde die van de zon afkeert met parallelle lijnen.",                       tip:"Gebruik lange, evenwijdige lijnen." },
+      { t:"Slagschaduw",         i:"Voeg de schaduw op de grond toe — ze loopt weg van de lichtbron.",                                    tip:"Hoe verder van het object, hoe vager de schaduw." },
+    ]},
+  { id:6,  mod:1, title:"Textuur oefenen",        emoji:"🪨",  dur:15, xp:60,  color:"#7C3AED",
+    desc:"Ruw, glad en zacht uitdrukken met arcering.",
+    steps:[
+      { t:"Gladde textuur",      i:"Arceer een vlak met heel fijne, dichte parallelle lijnen. Bijna geen witte ruimte.",                   tip:"Denk aan een spiegelend metaaloppervlak." },
+      { t:"Ruwe textuur",        i:"Teken onregelmatige, korte lijntjes door elkaar voor steen of boomschors.",                            tip:"Geen systematisch patroon — het ís chaos!" },
+      { t:"Zachte textuur",      i:"Arceer met kleine rondjes voor een kussen of bont.",                                                   tip:"Kleine cirkeltjes geven een wollig, zacht gevoel." },
+    ]},
+  { id:7,  mod:1, title:"Review: Stilleven",      emoji:"🏺",  dur:20, xp:100, color:"#7C3AED",
+    desc:"Combineer alle vormen in één stilleven — jouw eerste meesterwerk!",
+    steps:[
+      { t:"Opzet schetsen",      i:"Schets licht de positie van een bal, kubus en cilinder naast elkaar.",                                 tip:"Gebruik erg lichte lijnen — dit is de onderlaag." },
+      { t:"Vormen uitwerken",    i:"Teken de vormen nu met vaste, vloeiende lijnen.",                                                      tip:"Laat de onderlaaglijnen licht doorschijnen." },
+      { t:"Schaduw toevoegen",   i:"Bepaal één lichtbron en arceer de schaduwkant van elke vorm.",                                         tip:"Consistente lichtbron maakt het geheel geloofwaardig." },
+      { t:"Slagschaduwen",       i:"Voeg de schaduwen op de grond toe voor elk object.",                                                   tip:"Overlappende schaduwen versterken het 3D-gevoel." },
+    ]},
+  { id:8,  mod:2, title:"Anime-ogen basis",       emoji:"👁️", dur:15, xp:70,  color:"#EC4899",
+    desc:"Grote iris, pupil en die magische lichtreflecties.",
+    steps:[
+      { t:"Bovenste ooglid",     i:"Teken een dikke, gebogen lijn bovenaan — het bovenste ooglid. Maak het expressief!",                   tip:"Anime-ogen hebben zwaardere bovenste oogleden dan echte ogen." },
+      { t:"De iris",             i:"Teken een grote ovale vorm onder het ooglid. De iris raakt bijna het ooglid!",                         tip:"Anime-iris is groter dan de helft van het oog." },
+      { t:"De pupil",            i:"Teken een kleinere donkere ovaal precies in het midden van de iris.",                                  tip:"Maak de pupil verticaal langwerpig, niet perfect rond." },
+      { t:"Lichtreflecties ✨",  i:"Voeg twee witte vlekjes toe: één groot linksboven en één klein rechts in de iris.",                    tip:"Dit zijn de meest magische details van anime-ogen!" },
+      { t:"Wimpers",             i:"Teken 3–5 dikke gebogen wimpers vanuit het bovenste ooglid. Varieer de lengte!",                       tip:"Langere wimpers in het midden, korter aan de zijkanten." },
+      { t:"Afwerking",           i:"Voeg een dun onderste ooglid toe. Nu heb je een compleet anime-oog! Teken er nog een naast.",          tip:"Twee ogen op gelijke hoogte — gebruik een lichte hulplijn." },
+    ]},
+  { id:9,  mod:2, title:"Expressieve ogen",       emoji:"😊",  dur:20, xp:80,  color:"#EC4899",
+    desc:"Emoties uitdrukken via ogen en wenkbrauwen.",
+    steps:[
+      { t:"Blije ogen",          i:"Teken ogen die licht naar boven buigen — de pupillen zijn smaller van vreugde.",                       tip:"Lachende ogen zijn eigenlijk half gesloten." },
+      { t:"Droevige ogen",       i:"Tilt de binnenste hoeken omhoog, buitenste hoeken omlaag. Voeg een glinstering toe.",                  tip:"Een traan is een kleine druppel in de onderste hoek." },
+      { t:"Boze ogen",           i:"Trek de wenkbrauwen laag en steil naar het midden. De ogen worden smal en scherp.",                    tip:"Helling van de wenkbrauw bepaalt de intensiteit." },
+    ]},
+  { id:10, mod:2, title:"Neus en mond",           emoji:"👄",  dur:15, xp:70,  color:"#EC4899",
+    desc:"Vereenvoudigde anime-neus en expressieve lippen.",
+    steps:[
+      { t:"Anime neus",          i:"Teken slechts twee kleine schuine lijntjes voor de neusvleugels — dat is alles!",                      tip:"Minder is meer bij anime. Eenvoud is kracht." },
+      { t:"Glimlach",            i:"Teken een gebogen lijn voor de mond. Voeg kleine kuiltjes toe aan de hoeken.",                         tip:"Breedte van de glimlach = intensiteit van de emotie." },
+      { t:"Verschillende monden",i:"Teken 5 monden naast elkaar: glimlach, verrast, droevig, boos, lachend.",                             tip:"De mondhoeken zijn net zo expressief als de ogen." },
+    ]},
+  { id:11, mod:2, title:"Gezichtsovaal",          emoji:"👤",  dur:20, xp:80,  color:"#EC4899",
+    desc:"De juiste verhoudingen van een anime-gezicht.",
+    steps:[
+      { t:"Basisovaal",          i:"Teken een ovaal met een kruis erin: midden horizontaal en verticaal.",                                 tip:"De ogen komen OP de horizontale middenlijn." },
+      { t:"Ogen plaatsen",       i:"Teken twee ogen op de horizontale lijn, een oogbreedte van elkaar.",                                  tip:"De ruimte tussen de ogen = één oogbreedte." },
+      { t:"Neus en mond",        i:"Neus op ¾ naar beneden, mond halverwege neus en kin.",                                                 tip:"Anime-kin is smaller en puntig dan echte kin." },
+      { t:"Oren en haar",        i:"Oren van ooghoogte tot neushoogte. Voeg een simpele haarlijn toe.",                                   tip:"Haar begint iets boven het gezichtsovaal." },
+    ]},
+  { id:12, mod:2, title:"Oren tekenen",           emoji:"👂",  dur:15, xp:60,  color:"#EC4899",
+    desc:"Positie en vereenvoudigde oor-anatomie.",
+    steps:[
+      { t:"Oorpositie",          i:"Het oor begint op ooghoogte en eindigt op neushoogte, op de zijkant van het hoofd.",                  tip:"Altijd iets achter het midden van de zijkant." },
+      { t:"Oor vormen",          i:"Teken een C-vorm en voeg een kleinere C erin toe voor het binnenoor.",                                 tip:"Houd het simpel — anime vereenvoudigt sterk." },
+    ]},
+  { id:13, mod:2, title:"Gezichtsuitdrukkingen",  emoji:"😄",  dur:20, xp:90,  color:"#EC4899",
+    desc:"Blij, droevig, boos, verrast — allemaal in één les.",
+    steps:[
+      { t:"Uitdrukkingen grid",  i:"Verdeel je blad in 4 vakjes. Teken in elk vakje een ander gezicht.",                                  tip:"Wenkbrauwen doen 70% van het emotiewerk!" },
+      { t:"Blij gezicht",        i:"Halve-maan-ogen, brede glimlach, ronde wangen.",                                                      tip:"Voeg kleine blosjes toe voor extra schattigheid." },
+      { t:"Boos gezicht",        i:"V-wenkbrauwen, samengeknepen ogen, strakke mond.",                                                    tip:"Hoe verder de wenkbrauwen naar het midden, hoe bozer." },
+      { t:"Verrast gezicht",     i:"Grote ronde ogen, open mond met O-vorm, hoge wenkbrauwen.",                                           tip:"Verrassing = alles gaat omhoog en wordt groter!" },
+    ]},
+  { id:14, mod:2, title:"Eerste anime-gezicht",   emoji:"🌟",  dur:20, xp:120, color:"#EC4899",
+    desc:"Alles gecombineerd — jouw eerste complete anime-gezicht!",
+    steps:[
+      { t:"Opbouw starten",      i:"Teken het gezichtsovaal met hulplijnen.",                                                             tip:"Neem je tijd — dit is het fundament." },
+      { t:"Ogen tekenen",        i:"Teken beide ogen op de hulplijn met volledige wimpers en reflecties.",                                tip:"Spiegelbeeldig werken: teken links en rechts tegelijk." },
+      { t:"Neus, mond en oren",  i:"Voeg neus, mond en oren toe op de juiste posities.",                                                  tip:"Verhoudingen checken: alles op de juiste hoogte?" },
+      { t:"Haar toevoegen",      i:"Kies een haarstijl en teken hem. Recht, krullend of wild?",                                           tip:"Haar begint altijd iets buiten het gezichtsovaal." },
+    ]},
+  { id:15, mod:3, title:"Recht haar",             emoji:"💇",  dur:15, xp:70,  color:"#F59E0B",
+    desc:"Haargroepjes, highlights en richting.",
+    steps:[
+      { t:"Haargroepjes",        i:"Teken haar als bundels, niet als losse haartjes. Elke bundel loopt van de haarlijn naar de punt.",    tip:"Groepeer altijd — nooit elke haar apart." },
+      { t:"Highlights",          i:"Laat in het midden van de bundels een witte strook open voor glans.",                                  tip:"Licht op haar = lange dunne witte stroken." },
+    ]},
+  { id:16, mod:3, title:"Wild en golvend haar",   emoji:"💫",  dur:20, xp:80,  color:"#F59E0B",
+    desc:"Dynamisch haar dat beweegt.",
+    steps:[
+      { t:"Windrichting",        i:"Besluit welke kant de wind op waait. Alle haarstranden waaien dezelfde kant op.",                     tip:"Denk aan vlammen — alles stroomt in één richting." },
+      { t:"Vloeiende stranden",  i:"Teken haarstranden als lange gebogen lijnen die starten bij de haarlijn.",                            tip:"Varieer de breedte: dik bij de wortel, dun aan het einde." },
+    ]},
+  { id:17, mod:3, title:"Vlechten en staarten",   emoji:"🎀",  dur:20, xp:80,  color:"#F59E0B",
+    desc:"Opgestoken haar met details.",
+    steps:[
+      { t:"Paardenstaart",       i:"Teken haar dat samenkomt bij een punt en daarna naar beneden valt in bundels.",                       tip:"Voeg een elastiek of lint toe voor detail." },
+      { t:"Vlecht basis",        i:"Teken drie bundels die in een X-patroon over elkaar heen gaan.",                                      tip:"Een vlecht is herhaalde X's onder elkaar." },
+    ]},
+  { id:18, mod:3, title:"Accessoires en details", emoji:"✨",  dur:15, xp:60,  color:"#F59E0B",
+    desc:"Haarspeldjes, oorbellen, bril en sieraden.",
+    steps:[
+      { t:"Bril tekenen",        i:"Twee ovalen verbonden door een neusbrug. Pas de vorm aan voor de persoonlijkheid.",                   tip:"Rond = vriendelijk, scherp/rechthoekig = serieus of slim." },
+      { t:"Haarspeldjes",        i:"Kleine decoratieve details op haargroepjes — een bloemtje, ster of strikje.",                         tip:"Accessoires zeggen veel over een personage." },
+    ]},
+  { id:19, mod:4, title:"Lichaamsverhoudingen",   emoji:"📏",  dur:20, xp:90,  color:"#10B981",
+    desc:"De 7-hoofden-methode voor een klassiek anime-figuur.",
+    steps:[
+      { t:"7-hoofden-methode",   i:"Teken een hoofd en stapel er 7 boven elkaar. Zo hoog is een typisch anime-personage.",               tip:"Markeer: H1=hoofd, H2=borst, H3=taille, H4=heupen, H5-6=benen, H7=voeten." },
+      { t:"Proportiegids",       i:"Markeer de sleutelpunten: schouders op H1.5, taille op H3, knieën op H5.5.",                          tip:"Anime heeft smallere taille en langere benen dan echte mensen." },
+    ]},
+  { id:20, mod:4, title:"Romp en heupen",         emoji:"🫁",  dur:20, xp:80,  color:"#10B981",
+    desc:"Torso als eenvoudige 3D-vormen.",
+    steps:[
+      { t:"Borstkubus",          i:"Teken een trapezium voor de borst — breder aan de bovenkant, smaller naar de taille.",               tip:"Gebruik een kubusvorm als hulp voor het 3D-gevoel." },
+      { t:"Heupen",              i:"Teken een omgekeerd trapezium onder de taille voor de heupen.",                                       tip:"Heupen zijn breder dan de taille maar smaller dan de schouders." },
+    ]},
+  { id:21, mod:4, title:"Armen en handen basis",  emoji:"💪",  dur:20, xp:90,  color:"#10B981",
+    desc:"Proporties en handen vereenvoudigd.",
+    steps:[
+      { t:"Arm als cilinders",   i:"Teken een arm als twee verbonden cilinders: bovenarm en onderarm.",                                   tip:"De elleboog zit op middelhoogte van het lichaam." },
+      { t:"Handpalm",            i:"Teken de handpalm als een rechthoekige vorm — ruwweg even breed als lang.",                           tip:"De duim staat apart en is duidelijk korter." },
+      { t:"Vingers",             i:"Vier gelijke cilinders voor de vingers. De middelvinger is het langst.",                               tip:"Vereenvoudig: teken de contouren, geen elke knokkel." },
+    ]},
+  { id:22, mod:4, title:"Handen geavanceerd",     emoji:"🤚",  dur:20, xp:100, color:"#10B981",
+    desc:"Vuist, open hand en expressieve gebaren.",
+    steps:[
+      { t:"Open hand",           i:"Handpalm naar voren: teken het vierkant en voeg vier gebogen cilinders toe.",                         tip:"Vingers zijn lichtjes gebogen, nooit volledig recht." },
+      { t:"Vuist",               i:"Vier vingers vouwen naar de palm, duim eroverheen. Teken het als een blok met rondingen.",            tip:"Een vuist is eigenlijk een rechthoek met afgeronde hoeken." },
+      { t:"Wuifgebaar",          i:"Vingers iets gespreid, pols gedraaid — teken de bewegingslijntjes erbij!",                            tip:"Bewegingslijnen maken een hand direct expressief." },
+    ]},
+  { id:23, mod:4, title:"Benen en voeten",        emoji:"🦵",  dur:20, xp:80,  color:"#10B981",
+    desc:"Proporties en eenvoudige schoenen.",
+    steps:[
+      { t:"Benen als cilinders", i:"Net als armen: dijbeen en scheenbeen als twee cilinders. Knie zit iets boven het midden.",            tip:"Anime-benen zijn lang en slank." },
+      { t:"Voet en schoen",      i:"Voet is een driehoek met een afgeronde punt. Voeg zool en vetersluiting toe voor een schoen.",         tip:"De hiel steekt iets achter de enkel uit." },
+    ]},
+  { id:24, mod:4, title:"Houdingen en poses",     emoji:"🤸",  dur:20, xp:100, color:"#10B981",
+    desc:"Dynamische en rustige poses met de stok-figuur methode.",
+    steps:[
+      { t:"Stok-figuur",         i:"Teken eerst een stok-figuur voor elke pose. Dit is je planning en fundament!",                        tip:"Een stok-figuur vertelt al veel over energie en beweging." },
+      { t:"Rustige pose",        i:"Recht staand figuur, gewicht gelijkmatig verdeeld. Bouw de stok-figuur op met vormen.",               tip:"Voeg volumes toe: ovalen voor hoofd, torso, heupen en ledematen." },
+      { t:"Dynamische pose",     i:"Rennend of springend figuur — lichaam en ledematen niet parallel maar dynamisch.",                    tip:"Contrapost: als de ene schouder omhoog is, gaat de heup die kant omlaag." },
+    ]},
+  { id:25, mod:5, title:"Kleding tekenen",        emoji:"👕",  dur:20, xp:90,  color:"#3B82F6",
+    desc:"Plooien, stofval en uniformen.",
+    steps:[
+      { t:"Plooipunten",         i:"Plooien ontstaan bij knooppunten: oksels, ellebogen, taille en knieën.",                             tip:"Teken lijnen die vanuit het knooppunt uiteenvallen." },
+      { t:"Stofval",             i:"Zwaar stof valt recht naar beneden. Licht stof waait mee met beweging.",                              tip:"De zwaartekracht bepaalt hoe kleding valt." },
+      { t:"Uniform tekenen",     i:"Teken een schooluniform of jas: kraag, knopen, zakken en plooien in de mouwen.",                      tip:"Details zoals knopen en striksluiting maken kleding geloofwaardig." },
+    ]},
+  { id:26, mod:5, title:"Simpele achtergrond",    emoji:"🏔️", dur:20, xp:80,  color:"#3B82F6",
+    desc:"Lucht, landschap en interieur.",
+    steps:[
+      { t:"Horizonlijn",         i:"Teken een simpele horizonlijn op 1/3 of 2/3 hoogte van je blad.",                                    tip:"Horizon laag = dramatische lucht. Horizon hoog = landschapsfocus." },
+      { t:"Lucht en grond",      i:"Voeg wolken toe in de lucht en een simple grond of gras eronder.",                                    tip:"Wolken zijn D-vormen — nooit perfecte cirkels." },
+      { t:"Boom of gebouw",      i:"Voeg een simpele boom of gebouw toe als middelelement.",                                               tip:"Objecten verder weg zijn kleiner en lichter van kleur." },
+    ]},
+  { id:27, mod:5, title:"Perspectief",            emoji:"🏛️", dur:20, xp:100, color:"#3B82F6",
+    desc:"Eenpunts perspectief voor gebouwen en straten.",
+    steps:[
+      { t:"Verdwijnpunt",        i:"Teken een punt op de horizonlijn. Alle lijnen lopen ernaar toe.",                                     tip:"Zo zien treinrails en lange straten eruit." },
+      { t:"Kamer in perspectief",i:"Teken een kamer van bovenaf vanuit het verdwijnpunt — vloer, wanden en plafond.",                     tip:"Alle horizontale lijnen lopen naar het verdwijnpunt." },
+      { t:"Meubels toevoegen",   i:"Voeg een tafel en stoel toe die ook het verdwijnpunt volgen.",                                         tip:"Objecten in een kamer volgen altijd hetzelfde verdwijnpunt." },
+    ]},
+  { id:28, mod:5, title:"Dieren en wezens",       emoji:"🐉",  dur:20, xp:100, color:"#3B82F6",
+    desc:"Chibi-dieren en een simpele draak.",
+    steps:[
+      { t:"Chibi-kat",           i:"Grote ronde kop, klein bollichaam, puntoren en lange staart.",                                        tip:"Chibi = alles groter en ronder dan normaal." },
+      { t:"Draak basis",         i:"Teken de kop als een ovaal met een snuit en hoorns. Voeg een S-halslijn toe.",                        tip:"Draken zijn eigenlijk reptielen — gebruik schildpad-vormen als basis." },
+      { t:"Draak afmaken",       i:"Voeg een gespierd lichaam, vleugels (vleermuisachtig) en een lange staart toe.",                      tip:"Vleugels zijn verbonden aan de schouders, niet de rug." },
+    ]},
+  { id:29, mod:6, title:"Personage ontwerpen",    emoji:"🎭",  dur:20, xp:150, color:"#EF4444",
+    desc:"Kies het uiterlijk, kleding, naam en de pose van jouw personage.",
+    steps:[
+      { t:"Persoonlijkheid",     i:"Besluit wie je personage is: vrolijk of serieus? Held of schurk? Stoer of schattig?",                 tip:"Persoonlijkheid bepaalt het ontwerp!" },
+      { t:"Gezichtsontwerp",     i:"Schets het gezicht van jouw personage op basis van de persoonlijkheid.",                              tip:"Hoe ronder het gezicht, hoe vriendelijker de indruk." },
+      { t:"Kleding en stijl",    i:"Schets de kleding: sportief, formeel, fantasy of casual?",                                            tip:"Kleding vertelt het verhaal van het personage." },
+      { t:"Karaktersheet",       i:"Teken je personage drie keer: van voren, van de zijkant en een close-up van het gezicht.",            tip:"Professionele designers maken altijd een karaktersheet." },
+    ]},
+  { id:30, mod:6, title:"Volledig anime-personage",emoji:"🏆", dur:20, xp:200, color:"#EF4444",
+    desc:"Het grote eindproject — alles gecombineerd!",
+    steps:[
+      { t:"Stok-figuur",         i:"Begin met de stok-figuur in de gekozen pose uit les 29.",                                             tip:"Kies een dynamische pose — dit is jouw meesterwerk!" },
+      { t:"Lichaam opbouwen",    i:"Bouw de volumes op over de stok-figuur: hoofd, torso, armen en benen.",                               tip:"Gebruik de verhoudingen uit les 19." },
+      { t:"Gezicht en haar",     i:"Teken het gezicht volledig uit met ogen, expressie en de gekozen haarstijl.",                          tip:"Voeg de lichtreflecties in de ogen toe voor die anime-magie!" },
+      { t:"Kleding en details",  i:"Voeg de kleding toe met plooien, accessoires en alle karakterdetails.",                                tip:"Details maken het verschil tussen goed en geweldig." },
+      { t:"Achtergrond",         i:"Voeg een simpele maar passende achtergrond toe die het verhaal van je personage vertelt.",             tip:"Achtergrond hoeft niet complex te zijn — zelfs een kleurverloop werkt." },
+      { t:"Jij bent Mangaka! 🎉",i:"Bekijk je volledige tekening. Signeer hem rechtsonder — dit is jouw officïele kunstwerk!",            tip:"Elke echte Mangaka signeert zijn werk. Jij nu ook!" },
+    ]},
+  { id:31, mod:7, title:"Wezen-basisvorm",        emoji:"🟡",  dur:12, xp:60,  color:"#F97316",
+    desc:"De ronde basisvorm van een schattig zakmonster.",
+    steps:[
+      { t:"De bol",          i:"Teken een grote ronde bol — dit wordt het lichaam én hoofd van je wezen in één.",                 tip:"Schattige wezens zijn lekker rond en mollig." },
+      { t:"Oorlijnen",       i:"Teken twee lijnen die schuin omhoog wijzen vanaf de bovenkant — de basis voor de oren.",          tip:"Lange punt-oren of korte ronde? Jij kiest!" },
+      { t:"Pootjes & armpjes",i:"Voeg twee kleine voetjes onderaan en twee armpjes aan de zijkant toe.",                          tip:"Kleine pootjes maken een wezen extra schattig." },
+    ]},
+  { id:32, mod:7, title:"Wezen-gezicht",          emoji:"😺",  dur:15, xp:70,  color:"#F97316",
+    desc:"Grote glanzende ogen, blosjes en een vrolijke snuit.",
+    steps:[
+      { t:"Grote ogen",      i:"Teken twee grote, glanzende ogen met een witte lichtreflectie — net als bij je personages!",      tip:"Dezelfde anime-ogen, maar dan ronder en liever." },
+      { t:"Wangen & neus",   i:"Voeg twee ronde blosjes (rood of roze) en een klein neusje toe.",                                 tip:"Blosjes geven direct een lief, vrolijk gevoel." },
+      { t:"Mond & expressie",i:"Teken een kleine glimlach of een open, vrolijke mond.",                                          tip:"Een open mond maakt je wezen blij en energiek." },
+    ]},
+  { id:33, mod:7, title:"Oren, staart & patronen",emoji:"⚡",  dur:15, xp:80,  color:"#F97316",
+    desc:"De kenmerken die jouw wezen uniek maken.",
+    steps:[
+      { t:"Punt-oren",       i:"Werk de oren uit met een gekleurde, donkere punt aan het uiteinde.",                             tip:"Donkere puntjes geven contrast en karakter." },
+      { t:"Bijzondere staart",i:"Teken een opvallende staart — bijvoorbeeld een bliksemschicht, vlam of bladstaart.",            tip:"De staart maakt elk wezen meteen herkenbaar." },
+      { t:"Patronen",        i:"Voeg strepen, vlekken of stippen toe op het lichaam.",                                           tip:"Patronen vertellen welk 'type' je wezen is." },
+    ]},
+  { id:34, mod:7, title:"Bliksem-wezen",          emoji:"🐭",  dur:20, xp:100, color:"#F97316",
+    desc:"Het complete elektrische muisje — alles gecombineerd!",
+    steps:[
+      { t:"Basisvorm",       i:"Teken het ronde lichaam met punt-oren en kleine pootjes.",                                      tip:"Begin licht — eerst de vorm, dan de details." },
+      { t:"Gezicht",         i:"Voeg de grote ogen, rode wangen en vrolijke mond toe.",                                          tip:"Plaats de ogen iets uit elkaar voor een schattige blik." },
+      { t:"Bliksemstaart",   i:"Teken de kenmerkende zigzag-bliksemstaart aan de rechterkant.",                                  tip:"Scherpe hoeken maken de bliksem energiek en snel." },
+    ]},
+  { id:35, mod:7, title:"Jouw eigen wezen",       emoji:"🔥",  dur:20, xp:150, color:"#F97316",
+    desc:"Ontwerp je eigen zakmonster mét evolutielijn.",
+    steps:[
+      { t:"Kies een type",   i:"Bedenk een element: vuur, water, plant, elektrisch of ijs. Dat bepaalt de kleuren.",            tip:"Vuur = rood/oranje, water = blauw, plant = groen." },
+      { t:"Vorm & kenmerk",  i:"Geef je wezen één uniek kenmerk: een vlam-staart, bladeren-kraag of waterdruppel-oren.",         tip:"Eén sterk kenmerk is beter dan tien kleine details." },
+      { t:"Naam & evolutie", i:"Bedenk een naam en teken hoe je wezen er 'geëvolueerd' (groter/sterker) uitziet.",               tip:"Echte ontwerpers tekenen vaak een hele evolutielijn!" },
+    ]},
+];
+
+const BADGES = [
+  { id:"first_stroke", emoji:"🌱", name:"Eerste Streep",    desc:"Eerste les afgerond!" },
+  { id:"week_streak",  emoji:"🔥", name:"Vlammende Reeks", desc:"7 lessen op rij!" },
+  { id:"eye_spy",      emoji:"👁",  name:"Eye Spy Master",  desc:"Anime-ogen gemeesterd" },
+  { id:"creature_catcher", emoji:"🔴", name:"Wezen-Vanger", desc:"Je eerste zakmonster getekend!" },
+  { id:"ten_drawings", emoji:"🎨", name:"Portfoliohouder",  desc:"10 tekeningen opgeslagen" },
+  { id:"module_1",     emoji:"🏅", name:"Fundament",        desc:"Module 1 afgerond" },
+  { id:"module_2",     emoji:"🥈", name:"Gezichtsmeester",  desc:"Module 2 afgerond" },
+  { id:"mangaka",      emoji:"🏆", name:"Mangaka",          desc:"Alle 30 lessen!" },
+];
+
+const LEVEL_NAMES = ["","Schetsling","Potloodridder","Lijnenmeester","Schaduwkunstenaar","Anime Artiest","Mangaka"];
+
+// ─────────────────────────────────────────────
+// SVG ILLUSTRATIONS
+// ─────────────────────────────────────────────
+
+// ─── EXTRA UITDAGINGEN (maakt elke les pittiger) ───
+const CHALLENGES = {
+  1:"Teken een spiraal van buitenaf naar binnen in één vloeiende beweging — zonder je potlood op te tillen.",
+  2:"Vul een heel blad met cirkels van groot naar klein, allemaal zo rond mogelijk, zonder over te tekenen.",
+  3:"Teken drie kubussen die elkaar overlappen, elk vanuit een andere hoek.",
+  4:"Stapel een bol, cilinder en kubus tot een toren — met kloppende schaduw op elke vorm.",
+  5:"Teken één bol met twee lichtbronnen uit verschillende richtingen. Waar ontmoeten de schaduwen elkaar?",
+  6:"Teken hetzelfde voorwerp drie keer met drie texturen: glad, ruw en zacht.",
+  7:"Maak een volledig stilleven van 4 voorwerpen met consistente schaduw en één lichtbron.",
+  8:"Teken een paar anime-ogen die naar links kijken — beide pupillen op precies dezelfde plek.",
+  9:"Teken hetzelfde oog in 4 emoties naast elkaar: blij, boos, verdrietig en verliefd (met hartjes-reflectie!).",
+  10:"Teken 6 verschillende monden die elk een andere emotie tonen.",
+  11:"Teken een gezicht op driekwart-aanzicht (¾) met kloppende verhoudingen.",
+  12:"Teken een oor van voren, van opzij en van achteren.",
+  13:"Bedenk een eigen emotie (bv. 'verlegen-blij') en teken die overtuigend.",
+  14:"Teken hetzelfde gezicht twee keer: recht van voren én op driekwart.",
+  15:"Teken recht haar dat in de wind iets opwaait — behoud de bundelstructuur.",
+  16:"Teken haar volledig in beweging, alsof het personage springt of valt.",
+  17:"Teken een complete Franse vlecht van de kruin tot de punt.",
+  18:"Ontwerp je eigen haaraccessoire dat past bij een fantasy-personage.",
+  19:"Teken twee figuren naast elkaar: één van 6 hoofden hoog (kind) en één van 8 (volwassene).",
+  20:"Teken de romp gedraaid (torsie): schouders en heupen wijzen verschillende kanten op.",
+  21:"Teken een hand die een potlood vasthoudt.",
+  22:"Teken twee handen die elkaar vasthouden.",
+  23:"Teken benen in een zittende pose met de voeten gekruist.",
+  24:"Teken een dynamische actiepose met duidelijke bewegingslijnen.",
+  25:"Teken een wapperende mantel of jurk in de wind met realistische plooien.",
+  26:"Teken een landschap met voorgrond, middengrond én achtergrond (3 dieptelagen).",
+  27:"Teken een straat met gebouwen aan beide kanten in tweepunts perspectief.",
+  28:"Ontwerp een eigen fantasiewezen dat twee dieren combineert.",
+  29:"Maak een volledige karaktersheet: 3 poses + 3 gezichtsuitdrukkingen.",
+  30:"Teken jouw personage in een volledige scène — met achtergrond, kleur en jouw eigen signatuur.",
+  31:"Teken hetzelfde wezen drie keer: dun, normaal en super-mollig.",
+  32:"Geef je wezen 4 verschillende emoties: blij, boos, slaperig en verrast.",
+  33:"Ontwerp 3 verschillende staarten voor hetzelfde wezen.",
+  34:"Teken het bliksem-wezen in een actiepose, alsof het een aanval doet.",
+  35:"Teken een volledige evolutielijn van 3 wezens die uit elkaar voortkomen.",
+  36:"Teken je Pokémon-vorm nog een keer, maar nu vanaf de zijkant.",
+  37:"Geef je Pokémon 3 verschillende blikken: blij, verrast en vastberaden.",
+  38:"Bedenk een naam voor je Pokémon en teken hem in een stoere actiepose.",
+};
+
+// ─────────────────────────────────────────────
+// ANIME ART — getekende SVG illustraties
+// ─────────────────────────────────────────────
+const C = { hair:"#7C3AED", hairD:"#5B21B6", hairL:"#C4B5FD", skin:"#FCE8D8", skinS:"#E8B79C", lash:"#2C2438", lip:"#D9818A", blush:"#FBC4CE" };
+
+const AnimeFace = ({ stage=4, mood="happy", gid="ir" }) => {
+  const eye = (cx,cy,big) => {
+    const rx = big?13:11, ry = big?16:13;
+    return (
+      <g key={cx}>
+        <path d={`M${cx-12},${cy-3} Q${cx},${cy-17} ${cx+13},${cy-5}`} stroke={C.lash} strokeWidth="4.5" fill="none" strokeLinecap="round"/>
+        <ellipse cx={cx} cy={cy+2} rx={rx} ry={ry} fill="#fff"/>
+        <ellipse cx={cx} cy={cy+3} rx={rx-2.5} ry={ry-1.5} fill={`url(#${gid})`}/>
+        <ellipse cx={cx} cy={cy+4} rx={(rx-2.5)/2.1} ry={(ry-1.5)/1.6} fill="#241A33"/>
+        <circle cx={cx-3.5} cy={cy-3} r="3.5" fill="#fff"/>
+        <circle cx={cx+3.2} cy={cy+5} r="1.8" fill="#fff" opacity="0.85"/>
+        <path d={`M${cx-9},${cy+11} Q${cx},${cy+14} ${cx+9},${cy+11}`} stroke="#E0A98F" strokeWidth="1.4" fill="none"/>
+        <line x1={cx+12} y1={cy-4} x2={cx+18} y2={cy-8} stroke={C.lash} strokeWidth="2.2" strokeLinecap="round"/>
+      </g>
+    );
+  };
+  let browL, browR, mouth;
+  if (mood==="sad") {
+    browL=<path d="M70,73 Q80,78 90,77" stroke={C.hairD} strokeWidth="2.4" fill="none" strokeLinecap="round"/>;
+    browR=<path d="M110,77 Q120,78 130,73" stroke={C.hairD} strokeWidth="2.4" fill="none" strokeLinecap="round"/>;
+    mouth=<path d="M91,130 Q100,124 109,130" stroke={C.lip} strokeWidth="2.2" fill="none" strokeLinecap="round"/>;
+  } else if (mood==="angry") {
+    browL=<path d="M70,72 L89,80" stroke={C.hairD} strokeWidth="2.6" strokeLinecap="round"/>;
+    browR=<path d="M111,80 L130,72" stroke={C.hairD} strokeWidth="2.6" strokeLinecap="round"/>;
+    mouth=<path d="M91,128 Q100,125 109,128" stroke={C.lip} strokeWidth="2.2" fill="none" strokeLinecap="round"/>;
+  } else if (mood==="surprised") {
+    browL=<path d="M70,68 Q80,63 90,67" stroke={C.hairD} strokeWidth="2.4" fill="none" strokeLinecap="round"/>;
+    browR=<path d="M110,67 Q120,63 130,68" stroke={C.hairD} strokeWidth="2.4" fill="none" strokeLinecap="round"/>;
+    mouth=<ellipse cx="100" cy="128" rx="5" ry="7" fill="#8A4A52"/>;
+  } else {
+    browL=<path d="M71,75 Q80,71 90,74" stroke={C.hairD} strokeWidth="2.4" fill="none" strokeLinecap="round"/>;
+    browR=<path d="M110,74 Q120,71 129,75" stroke={C.hairD} strokeWidth="2.4" fill="none" strokeLinecap="round"/>;
+    mouth=<path d="M90,124 Q100,133 110,124" stroke={C.lip} strokeWidth="2.2" fill="none" strokeLinecap="round"/>;
+  }
+  return (
+    <svg viewBox="0 0 200 212" style={{width:"100%",height:"100%"}}>
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#C4B5FD"/><stop offset="0.45" stopColor="#7C3AED"/><stop offset="1" stopColor="#4C1D95"/>
+        </linearGradient>
+      </defs>
+      {stage>=4 && <path d="M36,86 C30,30 70,10 100,10 C130,10 170,30 164,86 C170,140 150,176 146,198 C140,150 120,138 100,138 C80,138 60,150 54,198 C50,176 30,140 36,86 Z" fill={C.hair}/>}
+      <path d="M62,80 C62,55 78,46 100,46 C122,46 138,55 138,80 C138,108 122,132 100,144 C78,132 62,108 62,80 Z" fill={C.skin} stroke={C.skinS} strokeWidth="1.2"/>
+      {stage>=3 && <><ellipse cx="62" cy="92" rx="6" ry="9" fill={C.skin} stroke={C.skinS} strokeWidth="1"/><ellipse cx="138" cy="92" rx="6" ry="9" fill={C.skin} stroke={C.skinS} strokeWidth="1"/></>}
+      {stage===1 && <g stroke="#C9B8E8" strokeWidth="1.3" strokeDasharray="4 3"><line x1="100" y1="46" x2="100" y2="144"/><line x1="62" y1="92" x2="138" y2="92"/><line x1="64" y1="116" x2="136" y2="116"/></g>}
+      {stage>=2 && <>{eye(82,92,mood==="surprised")}{eye(118,92,mood==="surprised")}</>}
+      {stage>=3 && <>
+        {browL}{browR}
+        <path d="M97,108 L94,116 L99,116" stroke={C.skinS} strokeWidth="1.4" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+        {mouth}
+        <ellipse cx="74" cy="118" rx="7" ry="4" fill={C.blush} opacity="0.55"/>
+        <ellipse cx="126" cy="118" rx="7" ry="4" fill={C.blush} opacity="0.55"/>
+      </>}
+      {stage>=4 && <>
+        <path d="M60,84 C54,44 80,30 100,30 C120,30 146,44 140,84 C133,66 124,60 116,74 C112,50 104,50 100,68 C96,50 88,52 84,74 C76,60 67,66 60,84 Z" fill={C.hair}/>
+        <path d="M78,46 Q100,40 122,48" stroke={C.hairL} strokeWidth="3" fill="none" strokeLinecap="round" opacity="0.7"/>
+        <path d="M70,62 Q74,54 80,62" stroke={C.hairL} strokeWidth="2" fill="none" opacity="0.55"/>
+        <path d="M120,62 Q126,54 130,62" stroke={C.hairL} strokeWidth="2" fill="none" opacity="0.55"/>
+      </>}
+    </svg>
+  );
+};
+
+const AnimeChar = ({ stage=3 }) => {
+  if (stage===1) return (
+    <svg viewBox="0 0 150 232" style={{width:"100%",height:"100%"}}>
+      <g stroke="#7C3AED" strokeWidth="3" fill="none" strokeLinecap="round">
+        <circle cx="75" cy="28" r="16"/>
+        <line x1="75" y1="44" x2="75" y2="120"/>
+        <line x1="50" y1="62" x2="100" y2="62"/>
+        <line x1="58" y1="118" x2="92" y2="118"/>
+        <line x1="50" y1="62" x2="40" y2="108"/><line x1="100" y1="62" x2="110" y2="108"/>
+        <line x1="58" y1="118" x2="52" y2="172"/><line x1="92" y1="118" x2="98" y2="172"/>
+      </g>
+      {[[75,44],[50,62],[100,62],[75,118],[40,108],[110,108]].map((p,i)=><circle key={i} cx={p[0]} cy={p[1]} r="4" fill="#EC4899"/>)}
+    </svg>
+  );
+  if (stage===2) return (
+    <svg viewBox="0 0 150 232" style={{width:"100%",height:"100%"}}>
+      <g fill="#EDE9FE" stroke="#7C3AED" strokeWidth="2">
+        <ellipse cx="75" cy="28" rx="17" ry="19"/>
+        <ellipse cx="75" cy="86" rx="22" ry="30"/>
+        <ellipse cx="75" cy="128" rx="18" ry="18"/>
+        <ellipse cx="44" cy="92" rx="8" ry="26" transform="rotate(12 44 92)"/>
+        <ellipse cx="106" cy="92" rx="8" ry="26" transform="rotate(-12 106 92)"/>
+        <ellipse cx="64" cy="168" rx="9" ry="30"/><ellipse cx="86" cy="168" rx="9" ry="30"/>
+      </g>
+    </svg>
+  );
+  return (
+    <svg viewBox="0 0 150 232" style={{width:"100%",height:"100%"}}>
+      <defs><linearGradient id="charir" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#C4B5FD"/><stop offset="0.5" stopColor="#7C3AED"/><stop offset="1" stopColor="#4C1D95"/></linearGradient></defs>
+      <path d="M48,40 C40,8 70,2 75,2 C80,2 110,8 102,40 C108,80 96,98 92,108 C90,82 82,74 75,74 C68,74 60,82 58,108 C54,98 42,80 48,40 Z" fill={C.hair}/>
+      <rect x="66" y="150" width="8" height="56" rx="4" fill={C.skin}/>
+      <rect x="78" y="150" width="8" height="56" rx="4" fill={C.skin}/>
+      <ellipse cx="68" cy="210" rx="9" ry="6" fill={C.hairD}/>
+      <ellipse cx="84" cy="210" rx="9" ry="6" fill={C.hairD}/>
+      <path d="M52,126 L100,126 L114,164 L38,164 Z" fill={C.hairD}/>
+      <rect x="40" y="92" width="8" height="48" rx="4" fill={C.skin}/>
+      <rect x="104" y="92" width="8" height="48" rx="4" fill={C.skin}/>
+      <path d="M54,86 C54,80 60,76 76,76 C92,76 98,80 98,86 L102,130 L50,130 Z" fill={C.hair}/>
+      <path d="M54,86 L40,98 L47,106 L59,94 Z" fill={C.hair}/>
+      <path d="M98,86 L112,98 L105,106 L93,94 Z" fill={C.hair}/>
+      <rect x="69" y="62" width="12" height="16" fill={C.skin}/>
+      <ellipse cx="75" cy="44" rx="20" ry="22" fill={C.skin} stroke={C.skinS} strokeWidth="1"/>
+      {[66,84].map(cx=>(
+        <g key={cx}>
+          <path d={`M${cx-6},${cx===66?42:42} Q${cx},${37} ${cx+6},${42}`} stroke={C.lash} strokeWidth="2.6" fill="none" strokeLinecap="round"/>
+          <ellipse cx={cx} cy="47" rx="4.5" ry="6" fill="url(#charir)"/>
+          <circle cx={cx-1.5} cy="44.5" r="1.6" fill="#fff"/>
+        </g>
+      ))}
+      <path d="M71,56 Q75,59 79,56" stroke={C.lip} strokeWidth="1.6" fill="none" strokeLinecap="round"/>
+      <path d="M53,46 C48,14 70,7 75,7 C80,7 102,14 97,46 C92,30 84,26 79,38 C75,18 71,18 67,38 C62,28 56,32 53,46 Z" fill={C.hair}/>
+      <path d="M62,16 Q75,11 88,17" stroke={C.hairL} strokeWidth="2.5" fill="none" opacity="0.7" strokeLinecap="round"/>
+    </svg>
+  );
+};
+
+const INK = "#23201c";
+const CREATURE_TYPES = {
+  electric:{ name:"Bliksem", emoji:"⚡", body:"#F7D02C", shade:"#E3B100", cheek:"#E8503A", tail:"electric" },
+  fire:    { name:"Vuur",    emoji:"🔥", body:"#F2935C", shade:"#D9743A", cheek:"#E8503A", tail:"fire" },
+  water:   { name:"Water",   emoji:"💧", body:"#7FB8F2", shade:"#5896DB", cheek:"#5BA0D6", tail:"water" },
+  grass:   { name:"Plant",   emoji:"🍃", body:"#9BE3A2", shade:"#6FCB7E", cheek:"#EF8FA8", tail:"grass" },
+};
+
+const CreatureTail = ({ kind, T }) => {
+  if (kind==="electric") return (
+    <g transform="translate(128,150) rotate(28) scale(2.7)">
+      <path d="M11 0 L2 13 L8 13 L4 24 L18 9 L11 9 L17 0 Z" fill={T.body} stroke={INK} strokeWidth="1.3" strokeLinejoin="round"/>
+      <path d="M11 0 L17 0 L13 6 L8.5 6 Z" fill="#9A6B22"/>
+    </g>
+  );
+  if (kind==="fire") return (
+    <g>
+      <path d="M138,128 Q172,118 168,150 Q186,140 176,168 Q160,182 150,162 Q140,148 138,128 Z" fill={T.body} stroke={INK} strokeWidth="2.5" strokeLinejoin="round"/>
+      <path d="M150,150 Q166,140 162,160 Q172,154 165,170 Q156,176 152,164 Q148,156 150,150 Z" fill="#F6C544"/>
+    </g>
+  );
+  if (kind==="water") return (
+    <path d="M140,130 Q176,112 184,146 Q170,142 166,162 Q156,166 152,150 Q146,142 140,130 Z" fill={T.body} stroke={INK} strokeWidth="2.5" strokeLinejoin="round"/>
+  );
+  return (
+    <g>
+      <path d="M140,132 Q176,110 190,148 Q166,160 146,142 Z" fill={T.body} stroke={INK} strokeWidth="2.5" strokeLinejoin="round"/>
+      <path d="M150,140 L184,128" stroke={INK} strokeWidth="1.8" fill="none"/>
+    </g>
+  );
+};
+
+const AnimeCreature = ({ stage=3, type="electric" }) => {
+  const T = CREATURE_TYPES[type] || CREATURE_TYPES.electric;
+  if (stage===1) return (
+    <svg viewBox="0 0 200 200" style={{width:"100%",height:"100%"}}>
+      <g fill="none" stroke="#F97316" strokeWidth="2.5" strokeDasharray="5 4">
+        <circle cx="100" cy="104" r="46"/>
+        <line x1="100" y1="58" x2="100" y2="150"/>
+        <line x1="54" y1="104" x2="146" y2="104"/>
+        <line x1="86" y1="60" x2="66" y2="12"/>
+        <line x1="114" y1="60" x2="134" y2="12"/>
+      </g>
+      <ellipse cx="84" cy="170" rx="12" ry="8" fill="none" stroke="#F97316" strokeWidth="2.5" strokeDasharray="5 4"/>
+      <ellipse cx="116" cy="170" rx="12" ry="8" fill="none" stroke="#F97316" strokeWidth="2.5" strokeDasharray="5 4"/>
+    </svg>
+  );
+  const outline = stage===2;
+  const bodyFill = outline ? "#fff" : T.body;
+  return (
+    <svg viewBox="0 0 200 200" style={{width:"100%",height:"100%"}}>
+      <CreatureTail kind={outline?"electric":T.tail} T={outline?{body:"#fff"}:T}/>
+      {/* ears */}
+      <path d="M84,58 C74,42 64,22 58,9 C56,3 61,2 65,8 C77,26 92,46 96,56 Z" fill={bodyFill} stroke={INK} strokeWidth="2.5" strokeLinejoin="round"/>
+      <path d="M116,58 C126,42 136,22 142,9 C144,3 139,2 135,8 C123,26 108,46 104,56 Z" fill={bodyFill} stroke={INK} strokeWidth="2.5" strokeLinejoin="round"/>
+      {!outline && <>
+        <path d="M58,9 C56,3 61,2 65,8 C70,16 75,24 79,31 C71,27 63,18 58,9 Z" fill={INK}/>
+        <path d="M142,9 C144,3 139,2 135,8 C130,16 125,24 121,31 C129,27 137,18 142,9 Z" fill={INK}/>
+      </>}
+      {/* feet */}
+      <ellipse cx="84" cy="168" rx="15" ry="10" fill={bodyFill} stroke={INK} strokeWidth="2.5"/>
+      <ellipse cx="116" cy="168" rx="15" ry="10" fill={bodyFill} stroke={INK} strokeWidth="2.5"/>
+      {/* arms */}
+      <ellipse cx="55" cy="124" rx="11" ry="15" fill={bodyFill} stroke={INK} strokeWidth="2.5" transform="rotate(18 55 124)"/>
+      <ellipse cx="145" cy="124" rx="11" ry="15" fill={bodyFill} stroke={INK} strokeWidth="2.5" transform="rotate(-18 145 124)"/>
+      {/* body */}
+      <path d="M62,104 C56,72 76,54 100,54 C124,54 144,72 138,104 C148,142 126,172 100,172 C74,172 52,142 62,104 Z" fill={bodyFill} stroke={INK} strokeWidth="3"/>
+      {/* belly shade */}
+      {!outline && <path d="M70,118 C70,150 86,168 100,168 C114,168 130,150 130,118 C124,150 110,160 100,160 C90,160 76,150 70,118 Z" fill={T.shade} opacity="0.45"/>}
+      {/* back stripes (electric) */}
+      {!outline && type==="electric" && <><path d="M84,70 q8,-3 16,0" stroke="#9A6B22" strokeWidth="4" fill="none" strokeLinecap="round"/><path d="M100,70 q8,-3 16,0" stroke="#9A6B22" strokeWidth="4" fill="none" strokeLinecap="round"/></>}
+      {/* cheeks */}
+      <circle cx="66" cy="118" r="12" fill={outline?"none":T.cheek} stroke={outline?INK:"none"} strokeWidth="2"/>
+      <circle cx="134" cy="118" r="12" fill={outline?"none":T.cheek} stroke={outline?INK:"none"} strokeWidth="2"/>
+      {/* eyes */}
+      <ellipse cx="80" cy="100" rx="9" ry="11" fill={outline?"#fff":INK} stroke={INK} strokeWidth="2"/>
+      <ellipse cx="120" cy="100" rx="9" ry="11" fill={outline?"#fff":INK} stroke={INK} strokeWidth="2"/>
+      {!outline && <><circle cx="76.5" cy="95" r="3.4" fill="#fff"/><circle cx="116.5" cy="95" r="3.4" fill="#fff"/><circle cx="83" cy="104" r="1.6" fill="#fff" opacity="0.8"/><circle cx="123" cy="104" r="1.6" fill="#fff" opacity="0.8"/></>}
+      {/* nose + mouth */}
+      <path d="M97,110 L103,110 L100,114 Z" fill={INK}/>
+      <path d="M91,118 Q96,124 100,119 Q104,124 109,118" fill="none" stroke={INK} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+};
+
+const CreatureGrid = () => (
+  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gridTemplateRows:"1fr 1fr",gap:4,width:"100%",height:"100%"}}>
+    {["electric","fire","water","grass"].map((t)=>(
+      <div key={t} style={{display:"flex",alignItems:"center",justifyContent:"center"}}><AnimeCreature stage={3} type={t}/></div>
+    ))}
+  </div>
+);
+
+// ─────────────────────────────────────────────
+// PROGRESSIVE POKÉMON BUILD ILLUSTRATIONS
+// Each step: gray = already done, orange = draw NOW, arrow = where to draw
+// ─────────────────────────────────────────────
+const PB = {
+  done: { stroke:"#CBD5E1", fill:"#F8FAFC", sw: 2.5 },
+  now:  { stroke:"#EA580C", fill:"#FFF7ED", sw: 3.5 },
+  ink:  "#23201c",
+  new:  "#EA580C",
+  ear:  "#F59E0B",
+};
+
+// Reusable shape pieces - color = "done" | "now"
+const PKBody   = ({c="done"}) => <path d="M62,104 C56,72 76,54 100,54 C124,54 144,72 138,104 C148,142 126,172 100,172 C74,172 52,142 62,104 Z" fill={PB[c].fill} stroke={PB[c].stroke} strokeWidth={PB[c].sw}/>;
+const PKEarL   = ({c="done"}) => <path d="M84,58 C74,42 64,22 58,9 C56,3 61,2 65,8 C77,26 92,46 96,56 Z" fill={PB[c].fill} stroke={PB[c].stroke} strokeWidth={PB[c].sw}/>;
+const PKEarR   = ({c="done"}) => <path d="M116,58 C126,42 136,22 142,9 C144,3 139,2 135,8 C123,26 108,46 104,56 Z" fill={PB[c].fill} stroke={PB[c].stroke} strokeWidth={PB[c].sw}/>;
+const PKFoot   = ({cx,c="done"}) => <ellipse cx={cx} cy="168" rx="15" ry="10" fill={PB[c].fill} stroke={PB[c].stroke} strokeWidth={PB[c].sw}/>;
+const PKArm    = ({cx,dir=1,c="done"}) => <ellipse cx={cx} cy="124" rx="11" ry="15" fill={PB[c].fill} stroke={PB[c].stroke} strokeWidth={PB[c].sw} transform={`rotate(${dir*18} ${cx} 124)`}/>;
+const PKEye    = ({cx,c="done"}) => <ellipse cx={cx} cy="100" rx="9" ry="11" fill={c==="now"?"#FFF7ED":"#fff"} stroke={c==="now"?PB.now.stroke:PB.ink} strokeWidth={c==="now"?PB.now.sw:2}/>;
+const PKCheek  = ({cx,c="done"}) => <circle cx={cx} cy="118" r="12" fill={c==="now"?"#FECACA":"#F1F5F9"} stroke={c==="now"?"#EF4444":"#CBD5E1"} strokeWidth={c==="now"?3:2}/>;
+const PKNose   = ({c="done"}) => <path d="M97,110 L103,110 L100,114 Z" fill={c==="now"?PB.now.stroke:PB.ink}/>;
+const PKMouth  = ({c="done"}) => <path d="M91,118 Q96,124 100,119 Q104,124 109,118" fill="none" stroke={c==="now"?PB.now.stroke:PB.ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>;
+const PKTail   = ({c="done"}) => (
+  <g transform="translate(132,145) rotate(28) scale(3.2)">
+    <path d="M10 0 L2 12 L8 12 L4 22 L18 8 L10 8 L16 0 Z" fill={c==="now"?PB.now.fill:"#F9FAFB"} stroke={c==="now"?PB.now.stroke:"#CBD5E1"} strokeWidth="1.3" strokeLinejoin="round"/>
+  </g>
+);
+const PKStripes = ({c="done"}) => (
+  <>
+    <path d="M84,68 q8,-3 16,0" stroke={c==="now"?"#92400E":"#CBD5E1"} strokeWidth="5" fill="none" strokeLinecap="round"/>
+    <path d="M100,66 q8,-3 16,0" stroke={c==="now"?"#92400E":"#CBD5E1"} strokeWidth="5" fill="none" strokeLinecap="round"/>
+  </>
+);
+
+// Arrow label helper: shows a dashed line + "← teken dit" label
+const NewLabel = ({x,y,text="teken dit",dx=0,dy=-28}) => (
+  <g>
+    <circle cx={x} cy={y} r="7" fill="#22C55E"/>
+    <path d={`M${x} ${y+7} L${x+dx} ${y+dy+28}`} stroke="#22C55E" strokeWidth="2" strokeDasharray="4 3"/>
+    <rect x={x+dx-44} y={y+dy-4} width="88" height="20" rx="6" fill="#22C55E" opacity="0.9"/>
+    <text x={x+dx} y={y+dy+9} textAnchor="middle" fontSize="11" fontWeight="bold" fill="white">{text}</text>
+  </g>
+);
+
+const PokemonBuildStep = ({ step=0 }) => (
+  <svg viewBox="0 0 200 200" style={{width:"100%",height:"100%"}}>
+    {step===0 && <>
+      {/* Step 0: just the body — draw THIS circle */}
+      <PKBody c="now"/>
+      <NewLabel x={100} y={54} text="teken deze bol" dx={38} dy={-22}/>
+      <text x="100" y="188" textAnchor="middle" fontSize="11" fill={PB.new} fontWeight="bold">1. Begin: teken een grote bol</text>
+    </>}
+    {step===1 && <>
+      {/* Step 1: body done (gray) + ears highlighted */}
+      <PKBody c="done"/>
+      <PKEarL c="now"/>
+      <PKEarR c="now"/>
+      <NewLabel x={66} y={16} text="oor 1" dx={-28} dy={2}/>
+      <NewLabel x={134} y={16} text="oor 2" dx={28} dy={2}/>
+      <text x="100" y="188" textAnchor="middle" fontSize="11" fill={PB.new} fontWeight="bold">2. Voeg twee punt-oren toe</text>
+    </>}
+    {step===2 && <>
+      {/* Step 2: body + ears done + feet/arms NEW */}
+      <PKBody c="done"/><PKEarL c="done"/><PKEarR c="done"/>
+      <PKFoot cx={84} c="now"/><PKFoot cx={116} c="now"/>
+      <PKArm cx={55} dir={1} c="now"/><PKArm cx={145} dir={-1} c="now"/>
+      <NewLabel x={84} y={175} text="voetjes" dx={-28} dy={8}/>
+      <NewLabel x={55} y={124} text="armpjes" dx={-34} dy={-22}/>
+      <text x="100" y="196" textAnchor="middle" fontSize="11" fill={PB.new} fontWeight="bold">3. Voetjes + armpjes</text>
+    </>}
+    {step===3 && <>
+      {/* Step 3 (les 37): full outline done, add eyes NOW */}
+      <PKTail c="done"/><PKEarL c="done"/><PKEarR c="done"/>
+      <PKFoot cx={84} c="done"/><PKFoot cx={116} c="done"/>
+      <PKArm cx={55} dir={1} c="done"/><PKArm cx={145} dir={-1} c="done"/>
+      <PKBody c="done"/>
+      <PKEye cx={80} c="now"/><PKEye cx={120} c="now"/>
+      <circle cx="76" cy="96" r="3.5" fill="white"/>
+      <circle cx="116" cy="96" r="3.5" fill="white"/>
+      <NewLabel x={80} y={89} text="grote ogen" dx={-32} dy={-20}/>
+      <text x="100" y="190" textAnchor="middle" fontSize="11" fill={PB.new} fontWeight="bold">1. Teken grote glanzende ogen</text>
+    </>}
+    {step===4 && <>
+      {/* Step 4 (les 37): eyes done, add cheeks NOW */}
+      <PKTail c="done"/><PKEarL c="done"/><PKEarR c="done"/>
+      <PKFoot cx={84} c="done"/><PKFoot cx={116} c="done"/>
+      <PKArm cx={55} dir={1} c="done"/><PKArm cx={145} dir={-1} c="done"/>
+      <PKBody c="done"/>
+      <PKEye cx={80} c="done"/><PKEye cx={120} c="done"/>
+      <PKCheek cx={66} c="now"/><PKCheek cx={134} c="now"/>
+      <NewLabel x={66} y={118} text="rode wang" dx={-34} dy={-24}/>
+      <text x="100" y="190" textAnchor="middle" fontSize="11" fill={PB.new} fontWeight="bold">2. Twee ronde rode wangen</text>
+    </>}
+    {step===5 && <>
+      {/* Step 5 (les 37): cheeks done, add nose+mouth NOW */}
+      <PKTail c="done"/><PKEarL c="done"/><PKEarR c="done"/>
+      <PKFoot cx={84} c="done"/><PKFoot cx={116} c="done"/>
+      <PKArm cx={55} dir={1} c="done"/><PKArm cx={145} dir={-1} c="done"/>
+      <PKBody c="done"/>
+      <PKEye cx={80} c="done"/><PKEye cx={120} c="done"/>
+      <PKCheek cx={66} c="done"/><PKCheek cx={134} c="done"/>
+      <PKNose c="now"/><PKMouth c="now"/>
+      <NewLabel x={100} y={108} text="neus + mond" dx={40} dy={-18}/>
+      <text x="100" y="190" textAnchor="middle" fontSize="11" fill={PB.new} fontWeight="bold">3. Klein neusje + vrolijke mond</text>
+    </>}
+    {step===6 && <>
+      {/* Step 6 (les 38): full outline, add tail NOW */}
+      <PKEarL c="done"/><PKEarR c="done"/>
+      <PKFoot cx={84} c="done"/><PKFoot cx={116} c="done"/>
+      <PKArm cx={55} dir={1} c="done"/><PKArm cx={145} dir={-1} c="done"/>
+      <PKBody c="done"/>
+      <PKEye cx={80} c="done"/><PKEye cx={120} c="done"/>
+      <PKCheek cx={66} c="done"/><PKCheek cx={134} c="done"/>
+      <PKNose c="done"/><PKMouth c="done"/>
+      <PKTail c="now"/>
+      <NewLabel x={160} y={158} text="bliksemstaart!" dx={16} dy={-20}/>
+      <text x="100" y="196" textAnchor="middle" fontSize="11" fill={PB.new} fontWeight="bold">1. Zigzag bliksemstaart rechtsonder</text>
+    </>}
+    {step===7 && <>
+      {/* Step 7 (les 38): add stripes NOW */}
+      <PKTail c="done"/><PKEarL c="done"/><PKEarR c="done"/>
+      <PKFoot cx={84} c="done"/><PKFoot cx={116} c="done"/>
+      <PKArm cx={55} dir={1} c="done"/><PKArm cx={145} dir={-1} c="done"/>
+      <PKBody c="done"/>
+      <PKEye cx={80} c="done"/><PKEye cx={120} c="done"/>
+      <PKCheek cx={66} c="done"/><PKCheek cx={134} c="done"/>
+      <PKNose c="done"/><PKMouth c="done"/>
+      <PKStripes c="now"/>
+      <NewLabel x={100} y={64} text="rugstrepen" dx={38} dy={-18}/>
+      <text x="100" y="196" textAnchor="middle" fontSize="11" fill={PB.new} fontWeight="bold">2. Twee korte bruine rugstrepen</text>
+    </>}
+    {step===8 && <>
+      {/* Step 8: full final colored Pokémon — "jij hebt het gedaan!" */}
+      <PKTail c="done"/>
+      <path d="M84,58 C74,42 64,22 58,9 C56,3 61,2 65,8 C77,26 92,46 96,56 Z" fill="#F7D02C" stroke={PB.ink} strokeWidth="2.5"/>
+      <path d="M116,58 C126,42 136,22 142,9 C144,3 139,2 135,8 C123,26 108,46 104,56 Z" fill="#F7D02C" stroke={PB.ink} strokeWidth="2.5"/>
+      <path d="M58,9 C56,3 61,2 65,8 C70,16 75,24 79,31 C71,27 63,18 58,9 Z" fill={PB.ink}/>
+      <path d="M142,9 C144,3 139,2 135,8 C130,16 125,24 121,31 C129,27 137,18 142,9 Z" fill={PB.ink}/>
+      <ellipse cx="84" cy="168" rx="15" ry="10" fill="#F7D02C" stroke={PB.ink} strokeWidth="2.5"/>
+      <ellipse cx="116" cy="168" rx="15" ry="10" fill="#F7D02C" stroke={PB.ink} strokeWidth="2.5"/>
+      <ellipse cx="55" cy="124" rx="11" ry="15" fill="#F7D02C" stroke={PB.ink} strokeWidth="2.5" transform="rotate(18 55 124)"/>
+      <ellipse cx="145" cy="124" rx="11" ry="15" fill="#F7D02C" stroke={PB.ink} strokeWidth="2.5" transform="rotate(-18 145 124)"/>
+      <path d="M62,104 C56,72 76,54 100,54 C124,54 144,72 138,104 C148,142 126,172 100,172 C74,172 52,142 62,104 Z" fill="#F7D02C" stroke={PB.ink} strokeWidth="3"/>
+      <path d="M70,118 C70,150 86,168 100,168 C114,168 130,150 130,118 C124,150 110,160 100,160 C90,160 76,150 70,118 Z" fill="#E3B100" opacity="0.45"/>
+      <PKStripes c="now"/>
+      <circle cx="66" cy="118" r="12" fill="#EF4444"/>
+      <circle cx="134" cy="118" r="12" fill="#EF4444"/>
+      <ellipse cx="80" cy="100" rx="9" ry="11" fill={PB.ink}/>
+      <ellipse cx="120" cy="100" rx="9" ry="11" fill={PB.ink}/>
+      <circle cx="76.5" cy="95" r="3.4" fill="white"/>
+      <circle cx="116.5" cy="95" r="3.4" fill="white"/>
+      <PKNose c="done"/><PKMouth c="done"/>
+      <text x="100" y="193" textAnchor="middle" fontSize="12" fill="#15803D" fontWeight="bold">🎉 Gelukt! Jij hebt een Pokémon getekend!</text>
+    </>}
+  </svg>
+);
+
+// ─────────────────────────────────────────────
+// PROGRESSIVE ANIME FACE BUILD
+// ─────────────────────────────────────────────
+const FB = {
+  done: { stroke:"#CBD5E1", fill:"#F8FAFC" },
+  now:  { stroke:"#7C3AED", fill:"#EDE9FE" },
+};
+const FaceOval  = ({c="done"}) => <path d="M62,80 C62,55 78,46 100,46 C122,46 138,55 138,80 C138,108 122,132 100,144 C78,132 62,108 62,80 Z" fill={c==="now"?FB.now.fill:FB.done.fill} stroke={c==="now"?FB.now.stroke:FB.done.stroke} strokeWidth={c==="now"?3:2}/>;
+const FaceHair  = ({c="done"}) => <path d="M60,84 C54,44 80,30 100,30 C120,30 146,44 140,84 C133,66 124,60 116,74 C112,50 104,50 100,68 C96,50 88,52 84,74 C76,60 67,66 60,84 Z" fill={c==="now"?FB.now.fill:FB.done.fill} stroke={c==="now"?FB.now.stroke:FB.done.stroke} strokeWidth={c==="now"?3:2}/>;
+
+const FaceEye = ({cx,c="done",gid="fe"}) => (
+  <g>
+    <path d={`M${cx-12},${77} Q${cx},${63} ${cx+13},${75}`} stroke={c==="now"?"#4C1D95":FB.done.stroke} strokeWidth={c==="now"?4:2.5} fill="none" strokeLinecap="round"/>
+    <ellipse cx={cx} cy="84" rx="11" ry="13" fill={c==="now"?"#fff":FB.done.fill} stroke={c==="now"?FB.now.stroke:FB.done.stroke} strokeWidth={c==="now"?3:2}/>
+    {c==="now" && <>
+      <ellipse cx={cx} cy="85" rx="8" ry="11" fill={`url(#${gid})`}/>
+      <ellipse cx={cx} cy="86" rx="4" ry="6" fill="#241A33"/>
+      <circle cx={cx-3} cy="80" r="3.2" fill="white"/>
+    </>}
+  </g>
+);
+
+const FaceBuildStep = ({ step=0 }) => (
+  <svg viewBox="0 0 200 180" style={{width:"100%",height:"100%"}}>
+    <defs>
+      <linearGradient id="fbs" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#C4B5FD"/><stop offset="0.5" stopColor="#7C3AED"/><stop offset="1" stopColor="#4C1D95"/>
+      </linearGradient>
+    </defs>
+    {step===0 && <>
+      {/* Oval + guide lines */}
+      <FaceOval c="now"/>
+      <line x1="100" y1="46" x2="100" y2="144" stroke="#A78BFA" strokeWidth="1.5" strokeDasharray="5 4"/>
+      <line x1="62" y1="92" x2="138" y2="92" stroke="#A78BFA" strokeWidth="1.5" strokeDasharray="5 4"/>
+      <NewLabel x={100} y={46} text="begin hier ↓" dx={42} dy={-2}/>
+      <text x="100" y="168" textAnchor="middle" fontSize="11" fill="#7C3AED" fontWeight="bold">1. Teken het gezichtsovaal</text>
+    </>}
+    {step===1 && <>
+      {/* Oval done, eyes NOW */}
+      <FaceOval c="done"/>
+      <line x1="100" y1="46" x2="100" y2="144" stroke="#E2E8F0" strokeWidth="1" strokeDasharray="5 4"/>
+      <line x1="62" y1="92" x2="138" y2="92" stroke="#E2E8F0" strokeWidth="1" strokeDasharray="5 4"/>
+      <FaceEye cx={82} c="now" gid="fbs"/>
+      <FaceEye cx={118} c="now" gid="fbs"/>
+      <NewLabel x={82} y={64} text="groot oog" dx={-30} dy={-16}/>
+      <text x="100" y="168" textAnchor="middle" fontSize="11" fill="#7C3AED" fontWeight="bold">2. Teken twee grote anime-ogen</text>
+    </>}
+    {step===2 && <>
+      {/* Oval + eyes done, brows+nose+mouth NOW */}
+      <FaceOval c="done"/>
+      <FaceEye cx={82} c="done" gid="fbs2a"/>
+      <FaceEye cx={118} c="done" gid="fbs2b"/>
+      <path d="M71,67 Q82,63 90,66" stroke="#7C3AED" strokeWidth="3" fill="none" strokeLinecap="round"/>
+      <path d="M110,66 Q118,63 129,67" stroke="#7C3AED" strokeWidth="3" fill="none" strokeLinecap="round"/>
+      <path d="M97,100 L94,108 L99,108" stroke="#7C3AED" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M90,116 Q100,125 110,116" fill="none" stroke="#7C3AED" strokeWidth="2.2" strokeLinecap="round"/>
+      <ellipse cx="74" cy="110" rx="7" ry="4" fill="#FECDD3" opacity="0.8"/>
+      <ellipse cx="126" cy="110" rx="7" ry="4" fill="#FECDD3" opacity="0.8"/>
+      <NewLabel x={100} y={95} text="neus + mond" dx={40} dy={-18}/>
+      <text x="100" y="168" textAnchor="middle" fontSize="11" fill="#7C3AED" fontWeight="bold">3. Wenkbrauwen, neus, mond + blosjes</text>
+    </>}
+    {step===3 && <>
+      {/* Full face + hair NOW */}
+      <FaceHair c="now"/>
+      <FaceOval c="done"/>
+      <FaceEye cx={82} c="done" gid="fbs3a"/>
+      <FaceEye cx={118} c="done" gid="fbs3b"/>
+      <path d="M71,67 Q82,63 90,66" stroke={FB.done.stroke} strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+      <path d="M110,66 Q118,63 129,67" stroke={FB.done.stroke} strokeWidth="2.5" fill="none" strokeLinecap="round"/>
+      <path d="M97,100 L94,108 L99,108" stroke={FB.done.stroke} strokeWidth="2" fill="none" strokeLinecap="round"/>
+      <path d="M90,116 Q100,125 110,116" fill="none" stroke={FB.done.stroke} strokeWidth="2" strokeLinecap="round"/>
+      <path d="M78,46 Q100,40 122,48" stroke="#C4B5FD" strokeWidth="3" fill="none" strokeLinecap="round" opacity="0.7"/>
+      <NewLabel x={100} y={30} text="haar toevoegen" dx={38} dy={-2}/>
+      <text x="100" y="172" textAnchor="middle" fontSize="11" fill="#7C3AED" fontWeight="bold">4. Teken het haar bovenop</text>
+    </>}
+  </svg>
+);
+
+const ExprGrid = () => (
+  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gridTemplateRows:"1fr 1fr",gap:4,width:"100%",height:"100%"}}>
+    {["happy","sad","angry","surprised"].map((m,i)=>(
+      <div key={i} style={{display:"flex",alignItems:"center",justifyContent:"center"}}><AnimeFace stage={4} mood={m} gid={`g13_${i}`}/></div>
+    ))}
+  </div>
+);
+
+const ShapeArt = () => (
+  <svg viewBox="0 0 220 160" style={{width:"100%",height:"100%"}}>
+    <circle cx="180" cy="26" r="13" fill="#FDE68A" stroke={INK} strokeWidth="2"/>
+    <ellipse cx="64" cy="134" rx="34" ry="7" fill="#00000012"/>
+    <ellipse cx="148" cy="138" rx="34" ry="7" fill="#00000012"/>
+    <ellipse cx="58" cy="92" rx="32" ry="32" fill="#EDE9FE" stroke={INK} strokeWidth="2.6"/>
+    <path d="M40,104 A32 32 0 0 0 84,108 A32 32 0 0 1 40,104 Z" fill="#C4B5FD" opacity="0.6"/>
+    <ellipse cx="142" cy="62" rx="24" ry="9" fill="#F5F3FF" stroke={INK} strokeWidth="2.6"/>
+    <path d="M118,62 L118,118 A24 9 0 0 0 166 118 L166,62" fill="#EDE9FE" stroke={INK} strokeWidth="2.6"/>
+    <path d="M150,70 L150,116" stroke="#C4B5FD" strokeWidth="7" opacity="0.55" strokeLinecap="round"/>
+  </svg>
+);
+
+const LandscapeArt = () => (
+  <svg viewBox="0 0 220 160" style={{width:"100%",height:"100%"}}>
+    <rect x="0" y="0" width="220" height="160" fill="#EAF6FF"/>
+    <circle cx="184" cy="34" r="16" fill="#FDE68A" stroke={INK} strokeWidth="2"/>
+    <path d="M28,44 q10,-12 24,0 q14,-6 18,8 q-4,6 -14,4 l-28,0 q-8,-4 0,-12 Z" fill="#fff" stroke={INK} strokeWidth="2"/>
+    <path d="M0,112 Q70,82 130,108 T220,98 L220,160 L0,160 Z" fill="#BBF7D0" stroke={INK} strokeWidth="2.4"/>
+    <path d="M150,118 L150,96" stroke={INK} strokeWidth="4" strokeLinecap="round"/>
+    <circle cx="150" cy="86" r="16" fill="#86EFAC" stroke={INK} strokeWidth="2.4"/>
+  </svg>
+);
+
+const Illus = ({ lessonId, stepIdx }) => {
+  const bank = {
+    11: [<FaceBuildStep key="a" step={0}/>,<FaceBuildStep key="b" step={1}/>,<FaceBuildStep key="c" step={2}/>,<FaceBuildStep key="d" step={3}/>,<FaceBuildStep key="e" step={3}/>],
+    13: [<ExprGrid key="a"/>,<AnimeFace key="b" stage={4} mood="happy" gid="f13b"/>,<AnimeFace key="c" stage={4} mood="angry" gid="f13c"/>,<AnimeFace key="d" stage={4} mood="surprised" gid="f13d"/>,<AnimeFace key="e" stage={4} mood="sad" gid="f13e"/>],
+    14: [<FaceBuildStep key="a" step={0}/>,<FaceBuildStep key="b" step={1}/>,<FaceBuildStep key="c" step={2}/>,<FaceBuildStep key="d" step={3}/>,<FaceBuildStep key="e" step={3}/>],
+    30: [<AnimeChar key="a" stage={1}/>,<AnimeChar key="b" stage={2}/>,<AnimeChar key="c" stage={3}/>,<AnimeChar key="d" stage={3}/>,<AnimeChar key="e" stage={3}/>,<AnimeChar key="f" stage={3}/>,<AnimeChar key="g" stage={3}/>],
+    31: [<AnimeCreature key="a" stage={1}/>,<AnimeCreature key="b" stage={2}/>,<AnimeCreature key="c" stage={3}/>,<AnimeCreature key="d" stage={3}/>],
+    34: [<PokemonBuildStep key="a" step={0}/>,<PokemonBuildStep key="b" step={2}/>,<PokemonBuildStep key="c" step={8}/>,<PokemonBuildStep key="d" step={8}/>],
+    35: [<AnimeCreature key="a" stage={3} type="fire"/>,<AnimeCreature key="b" stage={3} type="water"/>,<CreatureGrid key="c"/>,<CreatureGrid key="d"/>],
+    36: [<PokemonBuildStep key="a" step={0}/>,<PokemonBuildStep key="b" step={1}/>,<PokemonBuildStep key="c" step={2}/>,<PokemonBuildStep key="d" step={2}/>],
+    37: [<PokemonBuildStep key="a" step={3}/>,<PokemonBuildStep key="b" step={4}/>,<PokemonBuildStep key="c" step={5}/>,<PokemonBuildStep key="d" step={5}/>],
+    38: [<PokemonBuildStep key="a" step={6}/>,<PokemonBuildStep key="b" step={7}/>,<PokemonBuildStep key="c" step={8}/>,<PokemonBuildStep key="d" step={8}/>],
+    1: [
+      <svg key="1-0" viewBox="0 0 220 160"><defs><marker id="h0" markerWidth="9" markerHeight="9" refX="5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#7C3AED"/></marker></defs>{[38,66,94,122].map((y,i)=>(<g key={i}><circle cx="26" cy={y} r="5" fill="#10B981"/><line x1="32" y1={y} x2="186" y2={y} stroke="#7C3AED" strokeWidth="3.5" strokeLinecap="round" markerEnd="url(#h0)"/></g>))}<text x="26" y="150" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#10B981">begin</text><text x="150" y="150" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#7C3AED">richting →</text></svg>,
+      <svg key="1-1" viewBox="0 0 220 160"><defs><marker id="v1" markerWidth="9" markerHeight="9" refX="5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#7C3AED"/></marker></defs>{[40,75,110,145,180].map((x,i)=>(<g key={i}><circle cx={x} cy="22" r="5" fill="#10B981"/><line x1={x} y1="28" x2={x} y2="128" stroke="#7C3AED" strokeWidth="3.5" strokeLinecap="round" markerEnd="url(#v1)"/></g>))}<text x="110" y="152" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#10B981">begin bovenaan, naar beneden ↓</text></svg>,
+      <svg key="1-2" viewBox="0 0 220 160"><defs><marker id="d2" markerWidth="9" markerHeight="9" refX="5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#7C3AED"/></marker></defs>{[0,1,2,3].map(i=>(<g key={i}><circle cx={32+i*48} cy="22" r="5" fill="#10B981"/><line x1={32+i*48} y1="28" x2={62+i*48} y2="125" stroke="#7C3AED" strokeWidth="3.5" strokeLinecap="round" markerEnd="url(#d2)"/></g>))}<text x="110" y="150" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#10B981">schuin omlaag ↘</text></svg>,
+      <svg key="1-3" viewBox="0 0 220 160"><defs><marker id="w3" markerWidth="9" markerHeight="9" refX="5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#7C3AED"/></marker></defs><circle cx="16" cy="80" r="6" fill="#10B981"/><path d="M22 80 Q55 25 88 80 Q121 135 154 80 Q187 25 202 80" fill="none" stroke="#7C3AED" strokeWidth="3.5" strokeLinecap="round" markerEnd="url(#w3)"/><text x="110" y="150" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#10B981">vloeiende golf — begin links</text></svg>,
+      <svg key="1-4" viewBox="0 0 220 160"><line x1="28" y1="42" x2="200" y2="42" stroke="#7C3AED" strokeWidth="3.5" strokeLinecap="round"/><circle cx="18" cy="42" r="10" fill="#7C3AED"/><text x="18" y="46" textAnchor="middle" fontSize="12" fontWeight="bold" fill="#fff">1</text><path d="M30 95 Q70 55 110 95 Q150 135 190 95" fill="none" stroke="#EC4899" strokeWidth="3.5" strokeLinecap="round"/><circle cx="18" cy="92" r="10" fill="#EC4899"/><text x="18" y="96" textAnchor="middle" fontSize="12" fontWeight="bold" fill="#fff">2</text><line x1="45" y1="128" x2="185" y2="120" stroke="#10B981" strokeWidth="3.5" strokeLinecap="round"/><circle cx="32" cy="130" r="10" fill="#10B981"/><text x="32" y="134" textAnchor="middle" fontSize="12" fontWeight="bold" fill="#fff">3</text><text x="120" y="152" textAnchor="middle" fontSize="11" fill="#9CA3AF" fontWeight="bold">volg de nummers: 1 → 2 → 3</text></svg>,
+    ],
+    2: [
+      <svg key="2-0" viewBox="0 0 220 160"><defs><marker id="c0" markerWidth="9" markerHeight="9" refX="5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#F59E0B"/></marker></defs>{[[52,62],[102,62],[152,62],[77,112],[127,112]].map((p,i)=><circle key={i} cx={p[0]} cy={p[1]} r="18" fill="none" stroke="#7C3AED" strokeWidth="3"/>)}<circle cx="52" cy="44" r="5" fill="#10B981"/><path d="M52 44 A18 18 0 1 1 51.5 44" fill="none" stroke="#F59E0B" strokeWidth="2.5" markerEnd="url(#c0)"/><text x="110" y="150" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#10B981">begin bovenaan, draai rond ↻</text></svg>,
+      <svg key="2-1" viewBox="0 0 220 160"><defs><marker id="c1" markerWidth="9" markerHeight="9" refX="5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#7C3AED"/></marker></defs><circle cx="110" cy="78" r="52" fill="none" stroke="#C4B5FD" strokeWidth="2.5" strokeDasharray="6 5"/><circle cx="110" cy="26" r="5" fill="#10B981"/><path d="M110 27 A52 52 0 1 1 109 27" fill="none" stroke="#7C3AED" strokeWidth="3.5" markerEnd="url(#c1)"/><text x="110" y="152" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#10B981">eerst licht (stippel), dan vast ✏️</text></svg>,
+      <svg key="2-2" viewBox="0 0 220 160">{[18,35,52].map((r,i)=><circle key={i} cx="110" cy="76" r={r} fill="none" stroke={["#7C3AED","#EC4899","#F59E0B"][i]} strokeWidth="3.5"/>)}<circle cx="110" cy="58" r="5" fill="#10B981"/><text x="110" y="150" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#9CA3AF">van binnen naar buiten 🎯</text></svg>,
+    ],
+    3: [
+      <svg key="3-0" viewBox="0 0 220 160"><rect x="60" y="45" width="84" height="84" fill="none" stroke="#7C3AED" strokeWidth="3.5"/><circle cx="60" cy="45" r="6" fill="#10B981"/><text x="102" y="38" textAnchor="middle" fontSize="13" fontWeight="bold" fill="#7C3AED">1</text><text x="156" y="91" textAnchor="middle" fontSize="13" fontWeight="bold" fill="#7C3AED">2</text><text x="102" y="148" textAnchor="middle" fontSize="13" fontWeight="bold" fill="#7C3AED">3</text><text x="46" y="91" textAnchor="middle" fontSize="13" fontWeight="bold" fill="#7C3AED">4</text></svg>,
+      <svg key="3-1" viewBox="0 0 220 160"><defs><marker id="cb1" markerWidth="9" markerHeight="9" refX="5" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#EC4899"/></marker></defs><rect x="60" y="50" width="84" height="84" fill="none" stroke="#7C3AED" strokeWidth="3"/><line x1="60" y1="50" x2="100" y2="20" stroke="#EC4899" strokeWidth="3" markerEnd="url(#cb1)"/><line x1="144" y1="50" x2="184" y2="20" stroke="#EC4899" strokeWidth="3" markerEnd="url(#cb1)"/><line x1="144" y1="134" x2="184" y2="104" stroke="#EC4899" strokeWidth="3" markerEnd="url(#cb1)"/><text x="110" y="152" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#EC4899">3 schuine lijntjes — even lang</text></svg>,
+      <svg key="3-2" viewBox="0 0 220 160"><polygon points="60,50 100,20 184,20 144,50" fill="#EDE9FE"/><polygon points="144,50 184,20 184,104 144,134" fill="#DDD6FE"/><rect x="60" y="50" width="84" height="84" fill="#fff" stroke="#7C3AED" strokeWidth="3"/><line x1="60" y1="50" x2="100" y2="20" stroke="#7C3AED" strokeWidth="2.5"/><line x1="144" y1="50" x2="184" y2="20" stroke="#7C3AED" strokeWidth="2.5"/><line x1="144" y1="134" x2="184" y2="104" stroke="#7C3AED" strokeWidth="2.5"/><line x1="100" y1="20" x2="184" y2="20" stroke="#7C3AED" strokeWidth="3"/><line x1="184" y1="20" x2="184" y2="104" stroke="#7C3AED" strokeWidth="3"/><text x="110" y="152" textAnchor="middle" fontSize="11" fontWeight="bold" fill="#10B981">verbind de punten — een kubus! 🎉</text></svg>,
+    ],
+    8: [
+      <svg key="8-0" viewBox="0 0 220 160"><path d="M40 90 Q110 30 180 90" fill="none" stroke="#1F2937" strokeWidth="5" strokeLinecap="round"/><text x="110" y="145" textAnchor="middle" fontSize="12" fill="#9CA3AF">Bovenste ooglid — dik en expressief</text></svg>,
+      <svg key="8-1" viewBox="0 0 220 160"><path d="M40 85 Q110 28 180 85" fill="none" stroke="#1F2937" strokeWidth="5" strokeLinecap="round"/><ellipse cx="110" cy="95" rx="52" ry="55" fill="#7C3AED"/><ellipse cx="110" cy="95" rx="52" ry="55" fill="none" stroke="#312E81" strokeWidth="2"/><text x="110" y="158" textAnchor="middle" fontSize="12" fill="#9CA3AF">Grote iris — groter dan je denkt!</text></svg>,
+      <svg key="8-2" viewBox="0 0 220 160"><path d="M40 85 Q110 28 180 85" fill="none" stroke="#1F2937" strokeWidth="5" strokeLinecap="round"/><ellipse cx="110" cy="95" rx="52" ry="55" fill="#7C3AED" stroke="#312E81" strokeWidth="2"/><ellipse cx="110" cy="98" rx="26" ry="32" fill="#111827"/><text x="110" y="158" textAnchor="middle" fontSize="12" fill="#9CA3AF">Pupil — verticaal langwerpig</text></svg>,
+      <svg key="8-3" viewBox="0 0 220 160"><path d="M40 85 Q110 28 180 85" fill="none" stroke="#1F2937" strokeWidth="5" strokeLinecap="round"/><ellipse cx="110" cy="95" rx="52" ry="55" fill="#7C3AED" stroke="#312E81" strokeWidth="2"/><ellipse cx="110" cy="98" rx="26" ry="32" fill="#111827"/><circle cx="90" cy="80" r="11" fill="white"/><circle cx="124" cy="94" r="6" fill="white"/><text x="110" y="158" textAnchor="middle" fontSize="12" fill="#9CA3AF">✨ Magische lichtreflecties!</text></svg>,
+      <svg key="8-4" viewBox="0 0 220 160"><path d="M40 85 Q110 28 180 85" fill="none" stroke="#1F2937" strokeWidth="5" strokeLinecap="round"/><ellipse cx="110" cy="95" rx="52" ry="55" fill="#7C3AED" stroke="#312E81" strokeWidth="2"/><ellipse cx="110" cy="98" rx="26" ry="32" fill="#111827"/><circle cx="90" cy="80" r="11" fill="white"/><circle cx="124" cy="94" r="6" fill="white"/><line x1="55" y1="78" x2="44" y2="60" stroke="#1F2937" strokeWidth="4" strokeLinecap="round"/><line x1="76" y1="60" x2="72" y2="42" stroke="#1F2937" strokeWidth="4" strokeLinecap="round"/><line x1="110" y1="52" x2="110" y2="33" stroke="#1F2937" strokeWidth="4" strokeLinecap="round"/><line x1="144" y1="60" x2="148" y2="42" stroke="#1F2937" strokeWidth="4" strokeLinecap="round"/><line x1="165" y1="78" x2="176" y2="60" stroke="#1F2937" strokeWidth="4" strokeLinecap="round"/><text x="110" y="158" textAnchor="middle" fontSize="12" fill="#9CA3AF">Wimpers — varieer de lengte</text></svg>,
+      <svg key="8-5" viewBox="0 0 220 160"><path d="M40 85 Q110 28 180 85" fill="none" stroke="#1F2937" strokeWidth="5" strokeLinecap="round"/><ellipse cx="110" cy="95" rx="52" ry="55" fill="#7C3AED" stroke="#312E81" strokeWidth="2"/><ellipse cx="110" cy="98" rx="26" ry="32" fill="#111827"/><circle cx="90" cy="80" r="11" fill="white"/><circle cx="124" cy="94" r="6" fill="white"/><line x1="55" y1="78" x2="44" y2="60" stroke="#1F2937" strokeWidth="4" strokeLinecap="round"/><line x1="76" y1="60" x2="72" y2="42" stroke="#1F2937" strokeWidth="4" strokeLinecap="round"/><line x1="110" y1="52" x2="110" y2="33" stroke="#1F2937" strokeWidth="4" strokeLinecap="round"/><line x1="144" y1="60" x2="148" y2="42" stroke="#1F2937" strokeWidth="4" strokeLinecap="round"/><line x1="165" y1="78" x2="176" y2="60" stroke="#1F2937" strokeWidth="4" strokeLinecap="round"/><path d="M58 125 Q110 140 162 125" fill="none" stroke="#9CA3AF" strokeWidth="2.5"/><text x="110" y="158" textAnchor="middle" fontSize="12" fill="#EC4899" fontWeight="bold">Compleet anime-oog! 🎉</text></svg>,
+    ],
+  };
+  const L = LESSONS.find(l=>l.id===lessonId);
+  let fallback;
+  if (L && (L.mod===7 || L.mod===8 || lessonId===28)) {
+    fallback = <AnimeCreature stage={3}/>;
+  } else if (L && (L.mod===2 || L.mod===3)) {
+    fallback = <AnimeFace stage={4} mood="happy" gid={`fb${lessonId}`}/>;
+  } else if (L && (L.mod===4 || L.mod===6 || lessonId===25)) {
+    fallback = <AnimeChar stage={3}/>;
+  } else if (L && L.mod===5) {
+    fallback = <LandscapeArt/>;
+  } else if (L && L.mod===1) {
+    fallback = <ShapeArt/>;
+  } else {
+    fallback = <AnimeFace stage={4} mood="happy" gid={`fb${lessonId}`}/>;
+  }
+  const arr = bank[lessonId];
+  return arr && arr[stepIdx] ? arr[stepIdx] : fallback;
+};
+
+// ─────────────────────────────────────────────
+// MASCOT KIBO
+// ─────────────────────────────────────────────
+const Kibo = ({ size=80, mood="happy" }) => (
+  <svg width={size} height={size} viewBox="0 0 100 100">
+    <ellipse cx="50" cy="66" rx="24" ry="20" fill="#7C3AED"/>
+    <circle cx="50" cy="40" r="28" fill="#A855F7"/>
+    <polygon points="27,20 20,2 36,14" fill="#6D28D9"/>
+    <polygon points="73,20 80,2 64,14" fill="#6D28D9"/>
+    {mood==="happy" ? (<>
+      <path d="M36 38 Q40 33 44 38" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round"/>
+      <path d="M56 38 Q60 33 64 38" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round"/>
+      <path d="M40 50 Q50 58 60 50" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round"/>
+    </>) : (<>
+      <circle cx="40" cy="38" r="5" fill="white"/>
+      <circle cx="60" cy="38" r="5" fill="white"/>
+      <circle cx="41" cy="39" r="3" fill="#1F2937"/>
+      <circle cx="61" cy="39" r="3" fill="#1F2937"/>
+      <path d="M40 51 Q50 57 60 51" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round"/>
+    </>)}
+    <line x1="66" y1="60" x2="86" y2="88" stroke="#F59E0B" strokeWidth="5" strokeLinecap="round"/>
+    <line x1="64" y1="60" x2="84" y2="88" stroke="#FCD34D" strokeWidth="3" strokeLinecap="round"/>
+    <polygon points="79,84 89,84 84,94" fill="#F59E0B"/>
+  </svg>
+);
+
+// ─────────────────────────────────────────────
+// ONBOARDING
+// ─────────────────────────────────────────────
+const Onboarding = ({ onComplete }) => {
+  const [step, setStep] = useState(0);
+  const [path, setPath]   = useState(null);
+  const [name, setName]   = useState("");
+
+  const paths = [
+    { id:"kid",      emoji:"🐣", title:"Kleine Held",  sub:"6–10 jaar",       hint:"Supersimpel en superleuk!" },
+    { id:"beginner", emoji:"👤", title:"Beginner",     sub:"Alle leeftijden", hint:"Het volledige curriculum"  },
+    { id:"advanced", emoji:"⚔️", title:"Gevorderd",    sub:"Al basiskennis",  hint:"Sla de basis over"         },
+  ];
+
+  const purple = "linear-gradient(160deg,#7C3AED 0%,#4C1D95 100%)";
+
+  return (
+    <div style={{background:purple,width:"100%",height:"100%",display:"flex",flexDirection:"column"}}>
+      {step===0 && (
+        <div className="fade-in" style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",height:"100%",padding:"0 32px",textAlign:"center"}}>
+          <div className="bounce" style={{marginBottom:24}}><Kibo size={130} mood="happy"/></div>
+          <h1 style={{fontSize:42,fontWeight:900,color:"white",margin:"0 0 8px"}}>DrawQuest</h1>
+          <p style={{color:"#C4B5FD",fontSize:17,lineHeight:1.6,margin:"0 0 32px"}}>
+            Hallo! Ik ben <strong style={{color:"white"}}>Kibo</strong> 🐉<br/>
+            Ik leer je stap voor stap tekenen.<br/>
+            Elke keer een beetje — samen worden<br/>
+            we geweldige tekenaars!
+          </p>
+          <button className="btn btn-primary" onClick={()=>setStep(1)}>Laten we beginnen! →</button>
+          <p style={{color:"#A78BFA",fontSize:13,marginTop:16}}>Voor de hele familie 👨‍👩‍👧‍👦</p>
+        </div>
+      )}
+      {step===1 && (
+        <div className="fade-in" style={{display:"flex",flexDirection:"column",height:"100%",padding:"60px 24px 24px"}}>
+          <div style={{textAlign:"center",marginBottom:28}}>
+            <p style={{color:"#C4B5FD",fontSize:13,marginBottom:6}}>Stap 1 van 2</p>
+            <h2 style={{fontSize:26,fontWeight:900,color:"white",margin:0}}>Kies jouw leerpad</h2>
+            <p style={{color:"#C4B5FD",fontSize:14,marginTop:6}}>Je kunt dit later aanpassen</p>
+          </div>
+          <div style={{display:"flex",flexDirection:"column",gap:14,flex:1}}>
+            {paths.map(p=>(
+              <button key={p.id} onClick={()=>{setPath(p.id);setTimeout(()=>setStep(2),220);}}
+                style={{display:"flex",alignItems:"center",gap:16,padding:"18px 20px",borderRadius:20,
+                  background: path===p.id?"rgba(255,255,255,0.22)":"rgba(255,255,255,0.1)",
+                  border:`2px solid ${path===p.id?"white":"rgba(255,255,255,0.2)"}`,
+                  cursor:"pointer",transition:"all 0.15s",textAlign:"left"}}>
+                <span style={{fontSize:36}}>{p.emoji}</span>
+                <div style={{flex:1}}>
+                  <div style={{color:"white",fontWeight:800,fontSize:18}}>{p.title}</div>
+                  <div style={{color:"#C4B5FD",fontSize:13}}>{p.sub}</div>
+                  <div style={{color:"#A78BFA",fontSize:12,marginTop:2}}>{p.hint}</div>
+                </div>
+                <span style={{color:"white",fontSize:22,opacity:0.7}}>›</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {step===2 && (
+        <div className="fade-in" style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",height:"100%",padding:"0 32px"}}>
+          <Kibo size={90} mood="normal"/>
+          <h2 style={{fontSize:26,fontWeight:900,color:"white",margin:"20px 0 8px",textAlign:"center"}}>Hoe heet je?</h2>
+          <p style={{color:"#C4B5FD",fontSize:15,marginBottom:28,textAlign:"center"}}>Ik wil graag weten hoe ik je moet noemen!</p>
+          <input type="text" value={name} onChange={e=>setName(e.target.value)} placeholder="Jouw naam..."
+            maxLength={20}
+            style={{width:"100%",padding:"16px",borderRadius:16,fontSize:18,fontWeight:700,
+              textAlign:"center",color:"#1F2937",background:"rgba(255,255,255,0.95)",border:"none",
+              marginBottom:20}}
+            autoFocus
+          />
+          <button className="btn btn-primary"
+            style={{opacity:name.trim()?1:0.5}}
+            onClick={()=>name.trim()&&onComplete({name:name.trim(),path:path||"beginner"})}>
+            Klaar! Laten we tekenen! 🎨
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ─────────────────────────────────────────────
+// LESSON VIEW
+// ─────────────────────────────────────────────
+const speak = (text) => {
+  try {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "nl-NL"; u.rate = 0.92; u.pitch = 1.05;
+    const v = window.speechSynthesis.getVoices().find(x=>x.lang && x.lang.startsWith("nl"));
+    if (v) u.voice = v;
+    window.speechSynthesis.speak(u);
+  } catch {}
+};
+
+const LessonView = ({ lesson, onComplete, onClose }) => {
+  const [step, setStep] = useState(0);
+  const steps = [...lesson.steps, {
+    t:"🔥 Extra uitdaging",
+    i: CHALLENGES[lesson.id] || "Teken het onderwerp van vandaag nog één keer — maar nu helemaal uit je hoofd, zonder naar het voorbeeld te kijken!",
+    tip:"Uitdagingen maken je sneller beter. Geen stress — proberen telt al! Sla over wanneer je wilt.",
+    challenge:true,
+  }];
+  const total = steps.length;
+  const cur   = steps[step];
+  const pct   = ((step+1)/total)*100;
+
+  return (
+    <div style={{width:"100%",height:"100%",display:"flex",flexDirection:"column",background:"#FAFAF7"}}>
+      {/* Header */}
+      <div style={{padding:"48px 20px 16px",background:lesson.color}}>
+        <div style={{display:"flex",alignItems:"center",gap:12}}>
+          <button onClick={onClose} style={{background:"none",border:"none",color:"white",fontSize:22,cursor:"pointer",lineHeight:1}}>✕</button>
+          <div style={{flex:1}}>
+            <p style={{color:"rgba(255,255,255,0.8)",fontSize:12,margin:"0 0 6px"}}>{lesson.emoji} Les {lesson.id} — {lesson.title}</p>
+            <div className="progress-track" style={{background:"rgba(255,255,255,0.3)"}}>
+              <div className="progress-fill" style={{width:`${pct}%`,background:"white"}}/>
+            </div>
+          </div>
+          <span style={{color:"rgba(255,255,255,0.85)",fontSize:13,fontWeight:700,whiteSpace:"nowrap"}}>{step+1}/{total}</span>
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="scrollable" style={{flex:1,padding:"24px 20px 8px"}}>
+        <div className="fade-in" key={step}>
+
+          {/* Step badge + title */}
+          <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:16}}>
+            <div style={{width:48,height:48,borderRadius:"50%",flexShrink:0,
+              background:cur.challenge?"#EF4444":lesson.color,
+              display:"flex",alignItems:"center",justifyContent:"center",
+              color:"white",fontWeight:900,fontSize:20,
+              boxShadow:`0 4px 14px ${(cur.challenge?"#EF4444":lesson.color)}55`}}>
+              {cur.challenge?"🔥":step+1}
+            </div>
+            <h2 style={{fontSize:24,fontWeight:900,color:"#111827",margin:0,lineHeight:1.15}}>{cur.t}</h2>
+          </div>
+
+          {/* Main instruction — large, prominent */}
+          <div style={{background:"white",borderRadius:20,padding:"20px 18px",marginBottom:16,
+            border:`2.5px solid ${cur.challenge?"#FECACA":lesson.color}22`,
+            boxShadow:"0 2px 12px rgba(0,0,0,0.06)"}}>
+            <p style={{color:"#111827",fontSize:18,lineHeight:1.7,margin:0,fontWeight:600}}>{cur.i}</p>
+          </div>
+
+          {/* Read aloud */}
+          <button onClick={()=>speak(`${cur.t}. ${cur.i}. Tip: ${cur.tip}`)}
+            style={{display:"flex",alignItems:"center",gap:10,padding:"13px 20px",borderRadius:14,
+              border:`2.5px solid ${lesson.color}`,background:lesson.color+"12",color:lesson.color,
+              fontWeight:800,fontSize:16,cursor:"pointer",marginBottom:16,width:"100%",justifyContent:"center"}}>
+            🔊 Lees voor
+          </button>
+
+          {/* Tip */}
+          <div style={{display:"flex",gap:12,padding:"16px",borderRadius:16,
+            background:"#FFFBEB",border:"1.5px solid #FDE68A",marginBottom:12}}>
+            <span style={{fontSize:22,flexShrink:0}}>💡</span>
+            <div>
+              <p style={{color:"#92400E",fontSize:12,fontWeight:800,margin:"0 0 4px",letterSpacing:.5}}>TIP</p>
+              <p style={{color:"#78350F",fontSize:15,margin:0,lineHeight:1.5}}>{cur.tip}</p>
+            </div>
+          </div>
+
+          {/* Draw reminder / challenge */}
+          {cur.challenge ? (
+            <div style={{display:"flex",gap:12,padding:"16px",borderRadius:16,
+              background:"#FEF2F2",border:"2px solid #FECACA"}}>
+              <span style={{fontSize:22,flexShrink:0}}>🏆</span>
+              <p style={{color:"#991B1B",fontSize:15,margin:0,lineHeight:1.6,fontWeight:500}}>
+                <strong>Optioneel!</strong> Probeer deze uitdaging voor extra oefening. Lukt het niet meteen? Dat hoort erbij!
+              </p>
+            </div>
+          ) : (
+            <div style={{display:"flex",gap:12,padding:"16px",borderRadius:16,
+              background:"#F0FDF4",border:"2px solid #BBF7D0"}}>
+              <span style={{fontSize:22,flexShrink:0}}>✏️</span>
+              <p style={{color:"#14532D",fontSize:15,margin:0,lineHeight:1.6,fontWeight:500}}>
+                <strong>Nu jij!</strong> Pak je potlood en teken dit op papier. Doe het op jouw eigen tempo!
+              </p>
+            </div>
+          )}
+
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div style={{padding:"14px 20px 28px"}}>
+        <button className="btn"
+          style={{background:cur.challenge?"#EF4444":lesson.color,color:"white",boxShadow:`0 6px 24px ${(cur.challenge?"#EF4444":lesson.color)}55`}}
+          onClick={()=>step<total-1?setStep(s=>s+1):onComplete()}>
+          {step===total-2 ? "Naar de uitdaging 🔥" : step<total-1 ? "Volgende stap →" : "✅ Les afgerond!"}
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// ─────────────────────────────────────────────
+// FEEDBACK SCREEN
+// ─────────────────────────────────────────────
+// ─────────────────────────────────────────────
+// REWARD SCREEN
+// ─────────────────────────────────────────────
+const RewardScreen = ({ lesson, xpGained, newBadge, streak, onDone, onNext, hasNext }) => {
+  const [show, setShow] = useState(false);
+  useEffect(()=>{ const t=setTimeout(()=>setShow(true),80); return()=>clearTimeout(t); },[]);
+
+  const colors = ["#7C3AED","#EC4899","#F59E0B","#10B981","#3B82F6","#EF4444"];
+
+  return (
+    <div style={{width:"100%",height:"100%",display:"flex",flexDirection:"column",alignItems:"center",
+      justifyContent:"center",padding:"0 24px",background:"linear-gradient(160deg,#7C3AED,#4C1D95)",
+      position:"relative",overflow:"hidden"}}>
+      {/* Confetti */}
+      {show && [...Array(24)].map((_,i)=>(
+        <div key={i} style={{position:"absolute",left:`${Math.random()*100}%`,top:-20,
+          width:`${8+Math.random()*9}px`,height:`${8+Math.random()*9}px`,
+          background:colors[i%colors.length],
+          borderRadius:Math.random()>0.5?"50%":"3px",
+          animation:`fall ${1.4+Math.random()*1.2}s ease-in ${Math.random()*0.7}s forwards`,
+          pointerEvents:"none"}}/>
+      ))}
+      <div className={show?"bounce":""} style={{marginBottom:8}}><Kibo size={110} mood="happy"/></div>
+      <h1 style={{color:"white",fontWeight:900,fontSize:34,textAlign:"center",margin:"12px 0 6px"}}>Geweldig! 🎉</h1>
+      <p style={{color:"#C4B5FD",fontSize:15,textAlign:"center",marginBottom:8}}>
+        Je hebt <strong style={{color:"white"}}>{lesson.title}</strong> afgerond!
+      </p>
+      <p style={{color:"#FDE68A",fontSize:14,textAlign:"center",marginBottom:24,fontWeight:700}}>
+        🌟 Elke tekening die je maakt is goed!
+      </p>
+      <div className={show?"card pop":"card"} style={{width:"100%",padding:"18px 20px",marginBottom:12}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
+          <span style={{fontWeight:900,color:"#1F2937",fontSize:17}}>+{xpGained} XP verdiend!</span>
+          <span style={{fontSize:24}}>⚡</span>
+        </div>
+        <div className="progress-track">
+          <div className="progress-fill" style={{width:"65%",background:"linear-gradient(90deg,#7C3AED,#A855F7)"}}/>
+        </div>
+        <p style={{color:"#9CA3AF",fontSize:12,marginTop:6}}>Niveau 2 · 650 / 1000 XP</p>
+      </div>
+      {newBadge && (
+        <div className={show?"card pop":"card"} style={{width:"100%",padding:"18px 20px",marginBottom:12,textAlign:"center",animationDelay:"0.2s"}}>
+          <p style={{color:"#7C3AED",fontSize:12,fontWeight:800,margin:"0 0 6px"}}>🏅 NIEUWE BADGE ONTGRENDELD!</p>
+          <div style={{fontSize:46,marginBottom:6}}>{newBadge.emoji}</div>
+          <p style={{fontWeight:900,color:"#1F2937",margin:"0 0 4px"}}>{newBadge.name}</p>
+          <p style={{color:"#6B7280",fontSize:13,margin:0}}>{newBadge.desc}</p>
+        </div>
+      )}
+      <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:24}}>
+        <span style={{fontSize:24}}>🔥</span>
+        <span style={{color:"white",fontWeight:700,fontSize:15}}>{streak} {streak===1?"les":"lessen"} op rij!</span>
+      </div>
+      <div style={{width:"100%",display:"flex",flexDirection:"column",gap:10}}>
+        {hasNext && <button className="btn" style={{background:"white",color:"#7C3AED"}} onClick={onNext}>Volgende les →</button>}
+        <button className="btn btn-white" onClick={onDone}>{hasNext?"Even pauze — naar home":"Terug naar home →"}</button>
+      </div>
+    </div>
+  );
+};
+
+// ─────────────────────────────────────────────
+// HOME SCREEN
+// ─────────────────────────────────────────────
+const HomeScreen = ({ user, completedIds, onStartLesson }) => {
+  const nextLesson = LESSONS.find(l=>!completedIds.includes(l.id)) || LESSONS[LESSONS.length-1];
+  const allDone = completedIds.length >= LESSONS.length;
+  const pct    = (completedIds.length/LESSONS.length)*100;
+  const level  = Math.floor(user.xp/500)+1;
+  const lvName = LEVEL_NAMES[Math.min(level,6)];
+
+  return (
+    <div style={{width:"100%",height:"100%",display:"flex",flexDirection:"column",background:"#FAFAF7"}}>
+      {/* Header */}
+      <div style={{padding:"48px 20px 20px",background:"linear-gradient(135deg,#7C3AED,#9333EA)"}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:16}}>
+          <div>
+            <p style={{color:"#C4B5FD",fontSize:13,margin:"0 0 2px"}}>Welkom terug,</p>
+            <h1 style={{color:"white",fontWeight:900,fontSize:26,margin:0}}>{user.name}! 👋</h1>
+          </div>
+          <div style={{width:48,height:48,borderRadius:"50%",background:"rgba(255,255,255,0.2)",
+            display:"flex",alignItems:"center",justifyContent:"center",fontSize:24}}>
+            🎨
+          </div>
+        </div>
+        {/* Reeks + vrij oefenen */}
+        <div style={{display:"flex",alignItems:"center",gap:12,background:"rgba(255,255,255,0.15)",
+          borderRadius:16,padding:"12px 16px"}}>
+          <span style={{fontSize:26}}>🔥</span>
+          <div style={{flex:1}}>
+            <p style={{color:"white",fontWeight:800,fontSize:15,margin:0}}>{user.streak} lessen op rij!</p>
+            <p style={{color:"#C4B5FD",fontSize:12,margin:0}}>Oefen zoveel je wilt — geen wachten tot morgen 🚀</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="scrollable" style={{flex:1,padding:"20px 20px 80px"}}>
+        {/* Next lesson */}
+        <div className="card" style={{marginBottom:18,overflow:"hidden"}}>
+          <div style={{padding:"18px 18px 14px",background:nextLesson.color}}>
+            <p style={{color:"rgba(255,255,255,0.85)",fontSize:11,fontWeight:800,margin:"0 0 4px",letterSpacing:1}}>
+              {allDone ? "ALLES AFGEROND — GOED BEZIG! 🏆" : "JOUW VOLGENDE LES"}
+            </p>
+            <h3 style={{color:"white",fontWeight:900,fontSize:22,margin:"0 0 4px"}}>{nextLesson.emoji} {nextLesson.title}</h3>
+            <p style={{color:"rgba(255,255,255,0.85)",fontSize:13,margin:"0 0 12px",lineHeight:1.4}}>{nextLesson.desc}</p>
+            <div style={{display:"flex",gap:8}}>
+              {[["⏱",nextLesson.dur+" min"],["⭐",nextLesson.xp+" XP"],["📖","Les "+nextLesson.id]].map(([ic,tx],i)=>(
+                <div key={i} style={{display:"flex",alignItems:"center",gap:5,background:"rgba(255,255,255,0.2)",
+                  borderRadius:99,padding:"4px 10px"}}>
+                  <span style={{fontSize:12}}>{ic}</span>
+                  <span style={{color:"white",fontSize:12,fontWeight:600}}>{tx}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div style={{padding:"14px 18px"}}>
+            <button className="btn" style={{background:nextLesson.color,color:"white",
+              boxShadow:`0 6px 20px ${nextLesson.color}50`}} onClick={()=>onStartLesson(nextLesson)}>
+              {allDone ? "▶ Nog eens oefenen" : "▶ Start les"}
+            </button>
+          </div>
+        </div>
+
+        {/* Progress */}
+        <div className="card" style={{padding:"16px 18px",marginBottom:18}}>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
+            <div>
+              <p style={{color:"#9CA3AF",fontSize:12,margin:"0 0 2px"}}>Jouw voortgang</p>
+              <p style={{fontWeight:900,color:"#1F2937",fontSize:16,margin:0}}>Les {completedIds.length} van {LESSONS.length}</p>
+            </div>
+            <div style={{position:"relative",width:52,height:52}}>
+              <svg width="52" height="52" viewBox="0 0 52 52">
+                <circle cx="26" cy="26" r="22" fill="none" stroke="#E5E7EB" strokeWidth="5"/>
+                <circle cx="26" cy="26" r="22" fill="none" stroke="#7C3AED" strokeWidth="5"
+                  strokeDasharray={`${138.2*pct/100} 138.2`} strokeLinecap="round"
+                  transform="rotate(-90 26 26)"/>
+              </svg>
+              <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",
+                fontSize:11,fontWeight:900,color:"#7C3AED"}}>{Math.round(pct)}%</div>
+            </div>
+          </div>
+          <div className="progress-track">
+            <div className="progress-fill" style={{width:`${pct}%`,background:"linear-gradient(90deg,#7C3AED,#A855F7)"}}/>
+          </div>
+          <p style={{color:"#9CA3AF",fontSize:12,marginTop:6}}>{LESSONS.length-completedIds.length} lessen te gaan 🎯</p>
+        </div>
+
+        {/* Stats */}
+        <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,marginBottom:18}}>
+          {[["🔥",user.streak,"Streak"],["⚡",`Nv${level}`,lvName],["⭐",user.xp+" XP","Totaal"]].map(([ic,val,lbl],i)=>(
+            <div key={i} className="card" style={{padding:"12px 8px",textAlign:"center"}}>
+              <p style={{fontSize:22,margin:"0 0 2px"}}>{ic}</p>
+              <p style={{fontWeight:900,color:"#1F2937",fontSize:15,margin:"0 0 2px"}}>{val}</p>
+              <p style={{color:"#9CA3AF",fontSize:11,margin:0}}>{lbl}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Recent */}
+        {completedIds.length>0 && (
+          <div>
+            <p style={{color:"#9CA3AF",fontSize:11,fontWeight:800,marginBottom:10,letterSpacing:1}}>RECENT AFGEROND</p>
+            <div style={{display:"flex",gap:10}}>
+              {completedIds.slice(-3).reverse().map(id=>{
+                const l=LESSONS.find(x=>x.id===id); if(!l) return null;
+                return (
+                  <button key={id} className="card" onClick={()=>onStartLesson(l)}
+                    style={{flex:1,padding:"12px 8px",textAlign:"center",cursor:"pointer",
+                      borderTop:`3px solid ${l.color}`}}>
+                    <div style={{fontSize:24,marginBottom:4}}>{l.emoji}</div>
+                    <p style={{fontSize:11,color:"#374151",fontWeight:600,margin:"0 0 4px",lineHeight:1.3}}>{l.title}</p>
+                    <p style={{fontSize:11,color:"#10B981",margin:0}}>✓ Klaar</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// ─────────────────────────────────────────────
+// LIBRARY SCREEN
+// ─────────────────────────────────────────────
+const LibraryScreen = ({ completedIds, onStartLesson }) => {
+  const [openMod, setOpenMod] = useState(MODULES[0].id);
+
+  return (
+    <div style={{width:"100%",height:"100%",display:"flex",flexDirection:"column",background:"#FAFAF7"}}>
+      <div style={{padding:"48px 20px 16px",background:"white",boxShadow:"0 2px 12px rgba(0,0,0,0.06)"}}>
+        <h1 style={{fontWeight:900,fontSize:26,color:"#1F2937",margin:"0 0 4px"}}>Alle lessen</h1>
+        <p style={{color:"#9CA3AF",fontSize:14,margin:0}}>{LESSONS.length} lessen · {MODULES.length} modules</p>
+      </div>
+      <div className="scrollable" style={{flex:1,padding:"16px 20px 80px"}}>
+        {MODULES.map((mod,modIdx)=>{
+          const modL = LESSONS.filter(l=>mod.lessons.includes(l.id));
+          const done = modL.filter(l=>completedIds.includes(l.id)).length;
+          const open = openMod===mod.id;
+          return (
+            <div key={mod.id} style={{marginBottom:10}}>
+              <button className="card" onClick={()=>setOpenMod(open?null:mod.id)}
+                style={{width:"100%",padding:"14px 16px",display:"flex",alignItems:"center",gap:12,cursor:"pointer",
+                  border:`2px solid ${open?mod.color:"transparent"}`}}>
+                <div style={{width:40,height:40,borderRadius:12,background:mod.color,display:"flex",
+                  alignItems:"center",justifyContent:"center",color:"white",fontWeight:900,fontSize:14}}>
+                  {modIdx+1}
+                </div>
+                <div style={{flex:1,textAlign:"left"}}>
+                  <p style={{fontWeight:900,color:"#1F2937",margin:"0 0 2px"}}>{mod.title}</p>
+                  <p style={{color:"#9CA3AF",fontSize:12,margin:0}}>{done}/{modL.length} afgerond</p>
+                </div>
+                <div style={{width:36,height:6,borderRadius:99,background:"#E5E7EB",overflow:"hidden"}}>
+                  <div style={{height:"100%",background:mod.color,width:`${(done/modL.length)*100}%`,borderRadius:99}}/>
+                </div>
+                <span style={{color:"#9CA3AF",fontSize:14}}>{open?"▲":"▼"}</span>
+              </button>
+              {open && (
+                <div className="fade-in" style={{marginTop:6,display:"flex",flexDirection:"column",gap:6,paddingLeft:8}}>
+                  {modL.map((lesson,idx)=>{
+                    const isComp  = completedIds.includes(lesson.id);
+                    const isLocked= idx>0 && !completedIds.includes(modL[idx-1].id) && !isComp;
+                    return (
+                      <button key={lesson.id} className="card"
+                        onClick={()=>!isLocked&&onStartLesson(lesson)}
+                        style={{display:"flex",alignItems:"center",gap:12,padding:"12px 14px",
+                          opacity:isLocked?0.5:1,cursor:isLocked?"default":"pointer"}}>
+                        <div style={{width:40,height:40,borderRadius:12,background:isComp?`${lesson.color}20`:"#F3F4F6",
+                          display:"flex",alignItems:"center",justifyContent:"center",fontSize:20}}>
+                          {isLocked?"🔒":lesson.emoji}
+                        </div>
+                        <div style={{flex:1,textAlign:"left"}}>
+                          <p style={{fontWeight:700,fontSize:14,color:isLocked?"#9CA3AF":"#1F2937",margin:"0 0 2px"}}>
+                            Les {lesson.id}: {lesson.title}
+                          </p>
+                          <p style={{color:"#9CA3AF",fontSize:12,margin:0}}>{lesson.dur} min · {lesson.xp} XP</p>
+                        </div>
+                        {isComp  && <span style={{color:"#10B981",fontSize:18,fontWeight:700}}>✓</span>}
+                        {!isComp && !isLocked && <span style={{color:"#D1D5DB",fontSize:18}}>›</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+// ─────────────────────────────────────────────
+// PORTFOLIO SCREEN
+// ─────────────────────────────────────────────
+const PortfolioScreen = ({ portfolio }) => (
+  <div style={{width:"100%",height:"100%",display:"flex",flexDirection:"column",background:"#FAFAF7"}}>
+    <div style={{padding:"48px 20px 16px",background:"white",boxShadow:"0 2px 12px rgba(0,0,0,0.06)"}}>
+      <h1 style={{fontWeight:900,fontSize:26,color:"#1F2937",margin:"0 0 4px"}}>Mijn Teken-Dex 📕</h1>
+      <p style={{color:"#9CA3AF",fontSize:14,margin:0}}>{portfolio.length} tekening{portfolio.length!==1?"en":""} verzameld</p>
+    </div>
+    <div className="scrollable" style={{flex:1,padding:"16px 20px 80px"}}>
+      {portfolio.length===0 ? (
+        <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",height:280,textAlign:"center"}}>
+          <span style={{fontSize:64,marginBottom:16}}>📕</span>
+          <p style={{fontWeight:700,color:"#374151",margin:"0 0 8px"}}>Je Teken-Dex is nog leeg!</p>
+          <p style={{color:"#9CA3AF",fontSize:14,lineHeight:1.5,margin:0}}>
+            Rond je eerste les af en vang je eerste tekening. ✏️
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="card" style={{padding:"14px 16px",marginBottom:16,display:"flex",gap:12,alignItems:"center",background:"#F0FDF4",border:"1.5px solid #BBF7D0"}}>
+            <span style={{fontSize:26}}>🌟</span>
+            <p style={{color:"#14532D",fontSize:14,margin:0,fontWeight:600,lineHeight:1.4}}>
+              Elke tekening die je maakt is goed! Hier staan al jouw kunstwerken.
+            </p>
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+            {portfolio.slice().reverse().map((e,i)=>{
+              const l=LESSONS.find(x=>x.id===e.lessonId);
+              const last = l ? l.steps.length-1 : 0;
+              return (
+                <div key={i} className="card" style={{overflow:"hidden"}}>
+                  <div style={{height:80,display:"flex",alignItems:"center",justifyContent:"center",
+                    background:`${l?.color||"#7C3AED"}18`,fontSize:36}}>
+                    {l?.emoji||"✏️"}
+                  </div>
+                  <div style={{padding:"10px 12px"}}>
+                    <p style={{fontWeight:700,color:"#1F2937",fontSize:13,margin:"0 0 4px",lineHeight:1.3}}>{l?.emoji} {l?.title}</p>
+                    <p style={{color:"#10B981",fontSize:12,fontWeight:700,margin:0}}>✓ Knap gedaan!</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  </div>
+);
+
+// ─────────────────────────────────────────────
+// PROFILE SCREEN
+// ─────────────────────────────────────────────
+const SAVE_KEYS = ["dq_user","dq_done","dq_port","dq_badges"];
+
+const ProfileScreen = ({ user, earnedBadgeIds }) => {
+  const level  = Math.floor(user.xp/500)+1;
+  const lvName = LEVEL_NAMES[Math.min(level,6)];
+  const xpNext = level*500;
+  const xpPct  = ((user.xp%500)/500)*100;
+
+  const exportSave = () => {
+    const data = {}; SAVE_KEYS.forEach(k=>{ const v=localStorage.getItem(k); if(v) data[k]=v; });
+    const blob = new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `drawquest-save-${user.name||"speler"}.json`;
+    a.click();
+  };
+  const importSave = (e) => {
+    const f = e.target.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const d = JSON.parse(r.result);
+        SAVE_KEYS.forEach(k=>{ if(d[k]) localStorage.setItem(k,d[k]); });
+        location.reload();
+      } catch { alert("Dit is geen geldig DrawQuest save-bestand."); }
+    };
+    r.readAsText(f);
+  };
+  const resetSave = () => {
+    if(confirm("Weet je zeker dat je ALLE voortgang wilt wissen? Dit kan niet ongedaan worden gemaakt.")) {
+      SAVE_KEYS.forEach(k=>localStorage.removeItem(k));
+      location.reload();
+    }
+  };
+
+  return (
+    <div style={{width:"100%",height:"100%",display:"flex",flexDirection:"column",background:"#FAFAF7"}}>
+      <div style={{padding:"48px 20px 24px",textAlign:"center",background:"linear-gradient(135deg,#7C3AED,#9333EA)"}}>
+        <div style={{width:72,height:72,borderRadius:"50%",background:"rgba(255,255,255,0.2)",
+          display:"flex",alignItems:"center",justifyContent:"center",fontSize:36,margin:"0 auto 12px"}}>
+          🎨
+        </div>
+        <h1 style={{color:"white",fontWeight:900,fontSize:24,margin:"0 0 2px"}}>{user.name}</h1>
+        <p style={{color:"#C4B5FD",fontSize:14,margin:"0 0 16px"}}>{lvName} · Niveau {level}</p>
+        <div>
+          <div style={{display:"flex",justifyContent:"space-between",color:"rgba(255,255,255,0.75)",fontSize:12,marginBottom:6}}>
+            <span>Niveau {level}</span><span>{user.xp} / {xpNext} XP</span>
+          </div>
+          <div className="progress-track" style={{background:"rgba(255,255,255,0.2)"}}>
+            <div className="progress-fill" style={{width:`${xpPct}%`,background:"white"}}/>
+          </div>
+        </div>
+      </div>
+      <div className="scrollable" style={{flex:1,padding:"20px 20px 80px"}}>
+        {/* Stats */}
+        <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,marginBottom:20}}>
+          {[["⚡",user.xp,"XP totaal"],["🔥",user.streak,"Streak"],["🏅",earnedBadgeIds.length,"Badges"]].map(([ic,v,l],i)=>(
+            <div key={i} className="card" style={{padding:"14px 8px",textAlign:"center"}}>
+              <p style={{fontSize:22,margin:"0 0 4px"}}>{ic}</p>
+              <p style={{fontWeight:900,color:"#1F2937",fontSize:18,margin:"0 0 2px"}}>{v}</p>
+              <p style={{color:"#9CA3AF",fontSize:11,margin:0}}>{l}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Badges */}
+        <p style={{color:"#9CA3AF",fontSize:11,fontWeight:800,marginBottom:12,letterSpacing:1}}>BADGEVERZAMELING</p>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:10,marginBottom:20}}>
+          {BADGES.map(b=>{
+            const earned=earnedBadgeIds.includes(b.id);
+            return (
+              <div key={b.id} className="card" style={{padding:"12px 6px",textAlign:"center",opacity:earned?1:0.35}}>
+                <div style={{fontSize:28,marginBottom:4}}>{b.emoji}</div>
+                <p style={{fontSize:10,color:"#374151",fontWeight:700,margin:"0 0 2px",lineHeight:1.3}}>{b.name}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Streak calendar */}
+        <p style={{color:"#9CA3AF",fontSize:11,fontWeight:800,marginBottom:12,letterSpacing:1}}>STREAK KALENDER</p>
+        <div className="card" style={{padding:"16px"}}>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:6}}>
+            {[...Array(21)].map((_,i)=>(
+              <div key={i} style={{aspectRatio:"1",borderRadius:6,
+                background:i<user.streak?"#7C3AED":i===user.streak?"#DDD6FE":"#F3F4F6"}}/>
+            ))}
+          </div>
+          <p style={{color:"#9CA3AF",fontSize:12,margin:"10px 0 0",textAlign:"center"}}>🔥 {user.streak} lessen op rij!</p>
+        </div>
+
+        {/* Teken-Dex: wezen-types */}
+        <p style={{color:"#9CA3AF",fontSize:11,fontWeight:800,margin:"20px 0 12px",letterSpacing:1}}>WEZENS DIE JE KUNT TEKENEN</p>
+        <div className="card" style={{padding:"14px"}}>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8}}>
+            {Object.entries(CREATURE_TYPES).map(([k,t])=>(
+              <div key={k} style={{textAlign:"center"}}>
+                <div style={{height:60,display:"flex",alignItems:"center",justifyContent:"center"}}><AnimeCreature stage={3} type={k}/></div>
+                <p style={{fontSize:11,fontWeight:700,color:"#374151",margin:"2px 0 0"}}>{t.emoji} {t.name}</p>
+              </div>
+            ))}
+          </div>
+          <p style={{color:"#9CA3AF",fontSize:12,margin:"10px 0 0",textAlign:"center"}}>Leer ze tekenen in module 7! 🔴</p>
+        </div>
+
+        {/* Opslaan / save game */}
+        <p style={{color:"#9CA3AF",fontSize:11,fontWeight:800,margin:"20px 0 12px",letterSpacing:1}}>JOUW OPSLAG</p>
+        <div className="card" style={{padding:"16px"}}>
+          <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:14}}>
+            <span style={{fontSize:20}}>💾</span>
+            <p style={{color:"#374151",fontSize:13,margin:0,lineHeight:1.4}}>
+              Je voortgang wordt <strong>automatisch opgeslagen</strong> op dit apparaat.
+            </p>
+          </div>
+          <div style={{display:"flex",gap:8,marginBottom:8}}>
+            <button onClick={exportSave}
+              style={{flex:1,padding:"12px",borderRadius:12,border:"1.5px solid #DDD6FE",background:"#F5F3FF",
+                color:"#7C3AED",fontWeight:700,fontSize:13,cursor:"pointer"}}>
+              ⬇ Exporteer save
+            </button>
+            <label style={{flex:1,padding:"12px",borderRadius:12,border:"1.5px solid #DDD6FE",background:"#F5F3FF",
+              color:"#7C3AED",fontWeight:700,fontSize:13,cursor:"pointer",textAlign:"center"}}>
+              ⬆ Importeer save
+              <input type="file" accept="application/json" style={{display:"none"}} onChange={importSave}/>
+            </label>
+          </div>
+          <button onClick={resetSave}
+            style={{width:"100%",padding:"12px",borderRadius:12,border:"1.5px solid #FECACA",background:"#FEF2F2",
+              color:"#DC2626",fontWeight:700,fontSize:13,cursor:"pointer"}}>
+            🗑 Voortgang wissen
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ─────────────────────────────────────────────
+// BOTTOM NAV
+// ─────────────────────────────────────────────
+const BottomNav = ({ cur, onChange }) => {
+  const tabs=[["home","🏠","Home"],["library","📚","Lessen"],["portfolio","🎨","Portfolio"],["profile","👤","Profiel"]];
+  return (
+    <div style={{position:"absolute",bottom:0,left:0,right:0,background:"white",
+      borderTop:"1px solid #F3F4F6",display:"flex",paddingBottom:8}}>
+      {tabs.map(([id,ic,lbl])=>(
+        <button key={id} onClick={()=>onChange(id)}
+          style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",padding:"10px 0 4px",
+            background:"none",border:"none",cursor:"pointer",gap:2}}>
+          <span style={{fontSize:22}}>{ic}</span>
+          <span style={{fontSize:11,fontWeight:700,color:cur===id?"#7C3AED":"#9CA3AF"}}>{lbl}</span>
+          {cur===id && <div style={{width:4,height:4,borderRadius:"50%",background:"#7C3AED"}}/>}
+        </button>
+      ))}
+    </div>
+  );
+};
+
+// ─────────────────────────────────────────────
+// APP
+// ─────────────────────────────────────────────
+const App = () => {
+  const load = (k,def) => { try{ const v=localStorage.getItem(k); return v?JSON.parse(v):def; }catch{ return def; } };
+  const save = (k,v)  => { try{ localStorage.setItem(k,JSON.stringify(v)); }catch{} };
+
+  const [user,          setUser]          = useState(()=>load("dq_user",null));
+  const [completedIds,  setCompletedIds]  = useState(()=>load("dq_done",[]));
+  const [portfolio,     setPortfolio]     = useState(()=>load("dq_port",[]));
+  const [earnedBadges,  setEarnedBadges]  = useState(()=>load("dq_badges",[]));
+  const [screen,        setScreen]        = useState("home");
+  const [activeLesson,  setActiveLesson]  = useState(null);
+  const [phase,         setPhase]         = useState("lesson");
+  const [reward,        setReward]        = useState(null);
+
+  const onboard = data => {
+    const u={name:data.name,path:data.path,xp:0,streak:1};
+    setUser(u); save("dq_user",u);
+  };
+
+  const startLesson = lesson => { setActiveLesson(lesson); setPhase("lesson"); };
+
+  const lessonDone = () => {
+    const xpG   = activeLesson.xp;
+    const newC  = completedIds.includes(activeLesson.id)?completedIds:[...completedIds,activeLesson.id];
+    const newP  = portfolio.some(p=>p.lessonId===activeLesson.id) ? portfolio : [...portfolio,{lessonId:activeLesson.id,date:Date.now()}];
+    let   newB  = [...earnedBadges];
+    let   badge = null;
+
+    if(newC.length===1 && !newB.includes("first_stroke")){ newB.push("first_stroke"); badge=BADGES.find(b=>b.id==="first_stroke"); }
+    if(activeLesson.id===8 && !newB.includes("eye_spy"))  { newB.push("eye_spy");      badge=BADGES.find(b=>b.id==="eye_spy");      }
+    if((activeLesson.mod===7||activeLesson.mod===8) && !newB.includes("creature_catcher")){ newB.push("creature_catcher"); badge=BADGES.find(b=>b.id==="creature_catcher"); }
+    if([1,2,3,4,5,6,7].every(id=>newC.includes(id)) && !newB.includes("module_1")){ newB.push("module_1"); badge=BADGES.find(b=>b.id==="module_1"); }
+
+    const newU={...user,xp:user.xp+xpG,streak:user.streak+1};
+
+    setCompletedIds(newC); save("dq_done",newC);
+    setPortfolio(newP);    save("dq_port",newP);
+    setEarnedBadges(newB); save("dq_badges",newB);
+    setUser(newU);         save("dq_user",newU);
+    setReward({xpG,badge,streak:newU.streak});
+    setPhase("reward");
+  };
+
+  const rewardDone = () => { setActiveLesson(null); setReward(null); setPhase("lesson"); setScreen("home"); };
+
+  const rewardNext = () => {
+    const next = LESSONS.find(l=>!completedIds.includes(l.id));
+    setReward(null);
+    if (next) { setActiveLesson(next); setPhase("lesson"); }
+    else { setActiveLesson(null); setPhase("lesson"); setScreen("home"); }
+  };
+  const hasNext = !!LESSONS.find(l=>!completedIds.includes(l.id));
+
+  // Full-screen overlays
+  if(activeLesson){
+    if(phase==="lesson")   return <LessonView   lesson={activeLesson} onComplete={lessonDone}  onClose={()=>setActiveLesson(null)}/>;
+    if(phase==="reward"&&reward) return <RewardScreen lesson={activeLesson} xpGained={reward.xpG} newBadge={reward.badge} streak={reward.streak} onDone={rewardDone} onNext={rewardNext} hasNext={hasNext}/>;
+  }
+
+  if(!user) return <Onboarding onComplete={onboard}/>;
+
+  return (
+    <div style={{width:"100%",height:"100%",position:"relative",background:"#FAFAF7"}}>
+      {screen==="home"      && <HomeScreen      user={user} completedIds={completedIds} onStartLesson={startLesson}/>}
+      {screen==="library"   && <LibraryScreen   completedIds={completedIds} onStartLesson={startLesson}/>}
+      {screen==="portfolio" && <PortfolioScreen  portfolio={portfolio}/>}
+      {screen==="profile"   && <ProfileScreen    user={user} earnedBadgeIds={earnedBadges}/>}
+      <BottomNav cur={screen} onChange={setScreen}/>
+    </div>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
